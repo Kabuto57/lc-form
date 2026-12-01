@@ -7,7 +7,7 @@ Tick an amendment and its details become mandatory (they stay locked otherwise).
 listed at the top of lc_form.py and in build.py, section 1. Step by step: GUIDE.md.
 """
 from build import check, date, not_before, long, radio, section, select, text, ticked, when
-from lc_form import COUNTRIES, CURRENCIES
+from lc_form import COUNTRIES, CURRENCIES, ISO_COUNTRIES
 
 DELIVERY = ["Please contact Mr/Mrs (for collection)", "Please send the amendment directly to the beneficiary", "Free text"]
 
@@ -33,7 +33,7 @@ FORM = {
             text("applicant_address_4", "Applicant's address (line 4)", max=35),
             text("applicant_postal_code", "Postal code", max=16),
             text("applicant_town", "Town", max=35),
-            select("applicant_country", "Country", options=COUNTRIES),
+            select("applicant_country", "Country", options=ISO_COUNTRIES),
         ]),
         section("Beneficiary", fields=[
             text("beneficiary_name", "Beneficiary's name", max=35),

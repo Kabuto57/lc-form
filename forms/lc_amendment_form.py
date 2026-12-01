@@ -8,7 +8,7 @@ Parts the old form kept hidden and never showed (previous amount, cash margin, f
 Every option a form file can use is listed at the top of lc_form.py and in build.py, section 1. Step by step: GUIDE.md.
 """
 from build import check, date, long, not_before, radio, section, select, text, ticked, when
-from lc_form import COUNTRIES, CURRENCIES
+from lc_form import CURRENCIES, ISO_COUNTRIES
 
 FORM = {
     "title": "Amendment to Original Documentary Credit",
@@ -32,7 +32,7 @@ FORM = {
             text("applicant_address_4", "Applicant's address (line 4)", max=35),
             text("applicant_postal_code", "Postal code", max=16),
             text("applicant_town", "Town", max=35),
-            select("applicant_country", "Country", options=COUNTRIES),
+            select("applicant_country", "Country", options=ISO_COUNTRIES),
             text("contact_name", "Contact person", required=True, max=35),
             text("contact_tel", "Tel no.", required=True, max=17, format="phone"),
             text("contact_fax", "Fax no.", required=True, max=15, format="phone"),

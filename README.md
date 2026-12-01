@@ -4,7 +4,7 @@ This project builds one PDF: the **Irrevocable Documentary Credit Application** 
 It's a fillable form with Adobe Acrobat JavaScript checks and a QR code page. It's built in **Python**.
 
 - 6 pages today: 5 pages of questions, plus the QR code page (no page limit: more questions add pages). Long answers add extra QR code pages while they are needed (up to 7 more, two codes each).
-- 845 PDF fields: 114 questions, plus date lists, tick-any boxes, buttons and the rows of four QR codes (177 each: two on the QR code page, two on the extra QR code page, which is a hidden template until needed).
+- 852 PDF fields: 121 questions, plus date lists, tick-any boxes, buttons and the rows of four QR codes (177 each: two on the QR code page, two on the extra QR code page, which is a hidden template until needed).
 
 ## Libraries used
 
@@ -79,7 +79,7 @@ below describe `lc_form.py`: when you change the form, update them here too.
 
 ```
                  ┌──────────────────────────────────────────────────────────────┐
-  forms/         │ THE FORM (what it asks): 114 questions, options and rules    │  ← you edit this
+  forms/         │ THE FORM (what it asks): 121 questions, options and rules    │  ← you edit this
   lc_form.py     │ FORM, DEFAULTS, and the setting PDF_NAME                     │
                  └──────────────────────────────┬───────────────────────────────┘
                                                 ▼  python build.py lc_form.py
@@ -290,7 +290,7 @@ applies then, but stays optional.
 | 3.8 | `applicant_address_4` | Applicant address (line 4) | text | no | 35 |  |
 | 3.9 | `applicant_postal_code` | Postal code | text | no | 16 |  |
 | 3.10 | `applicant_town` | Town | text | **always** | 35 |  |
-| 3.11 | `applicant_country` | Country | drop-down: AFGHANISTAN / ALBANIA / ... / ZIMBABWE (233 countries, the list at the top of `forms/lc_form.py`) | **always** |  |  |
+| 3.11 | `applicant_country` | Country | drop-down of 2-letter ISO country codes: AD / AE / ... / ZW (249 codes, `ISO_COUNTRIES` in `forms/lc_form.py`) | **always** |  |  |
 | 3.12 | `contact_name` | Contact party for this application & confirmation of FX rate: Name | text | **always** | 35 |  |
 | 3.13 | `contact_tel` | Contact party: Tel no | text | **always** | 15 | phone |
 | 3.14 | `contact_fax` | Contact party: Fax no | text | no | 15 | phone |
@@ -316,9 +316,16 @@ applies then, but stays optional.
 | No. | Field | Question | Type | Mandatory | Max | Format |
 |---|---|---|---|---|---|---|
 | 6.1 | `third_party_name` | Name | text | no | 35 |  |
-| 6.2 | `third_party_address_1` | Address | text | no | 35 |  |
-| 6.3 | `third_party_address_2` | Address (line 2) | text | no | 35 |  |
-| 6.4 | `third_party_address_3` | Address (line 3) | text | no | 35 |  |
+| 6.2 | `third_party_name_2` | Name (line 2) | text | no | 35 |  |
+| 6.3 | `third_party_name_3` | Name (line 3) | text | no | 35 |  |
+| 6.4 | `third_party_name_4` | Name (line 4) | text | no | 35 |  |
+| 6.5 | `third_party_address_1` | Address | text | no | 35 |  |
+| 6.6 | `third_party_address_2` | Address (line 2) | text | no | 35 |  |
+| 6.7 | `third_party_address_3` | Address (line 3) | text | no | 35 |  |
+| 6.8 | `third_party_address_4` | Address (line 4) | text | no | 35 |  |
+| 6.9 | `third_party_postal_code` | Postal code | text | no | 16 |  |
+| 6.10 | `third_party_town` | Town | text | no | 35 |  |
+| 6.11 | `third_party_country` | Country | drop-down of 2-letter ISO country codes: AD / AE / ... / ZW (`ISO_COUNTRIES`) | no |  |  |
 
 **7. Beneficiary**
 
@@ -679,8 +686,8 @@ one space or nothing, because the hidden box is single-line and Acrobat Pro turn
 drop it). Any other difference, even one extra space in an answer, counts as a changed answer. `check_pipe.py` tries every such
 character in 27 boxes and Print Form with each way of storing the newlines.
 
-**What the old format does not carry** (36 of the 114 questions, so they are not in the QR code, as in the old form's barcode; the
-printed PDF has them): application date; applicant name lines 2 to 4, postal code, town and country (added 1 Dec, no position in the old layout); contact name / tel / fax; DC no, bank code; back-to-back (3); the "Drafts for the percentage"
+**What the old format does not carry** (43 of the 121 questions, so they are not in the QR code, as in the old form's barcode; the
+printed PDF has them): application date; applicant and 3rd party name lines 2 to 4, postal code, town and country, and the 3rd party 4th address line (added 1 Dec, no position in the old layout); contact name / tel / fax; DC no, bank code; back-to-back (3); the "Drafts for the percentage"
 tick and the percentage; prepay choice; insurance arrangement and open cover no / with; beneficiary contact / tel / fax; the bank
 charges tick; post-shipment financing, financing type, currency, forward contract no; advance payment and account; debit
 issuance charges and account; authorised person; and the 4th address line of the applicant and the beneficiary (the old form had 3
@@ -1154,6 +1161,6 @@ layout: box widths are worked out from the label and `max`.
     LC, LC Amendment, SBLC, SBLC Amendment, BG and BG Amendment now ask: Applicant name in 4 boxes of 35 (`applicant_name` stays
     line 1, so the QR intake keeps working; new `applicant_name_2` to `_4`), address in 4 boxes of 35 (`applicant_address_4` added
     where there were 3), `applicant_postal_code` (16, optional), `applicant_town` (35) and `applicant_country` (drop-down of
-    `COUNTRIES`). Town and Country are mandatory only where address line 1 is (the three application forms); optional on the
-    amendments. Pages: LC 5 -> 6, BG 3 -> 4, others unchanged (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
+    2-letter ISO codes, `ISO_COUNTRIES` in `forms/lc_form.py`, shown and carried as the code only, e.g. `SG`; the old `COUNTRIES` list and `beneficiary_country` are unchanged). Town and Country are mandatory only where address line 1 is (the three application forms); optional on the
+    amendments. The three application forms (LC, SBLC, BG) also get the same layout in "For the Benefit of a 3rd Party": `third_party_name` stays line 1, new `third_party_name_2` to `_4`, `third_party_address_4`, `third_party_postal_code` (16), `third_party_town` (35), `third_party_country` (ISO codes); all optional, and no rule makes the rest mandatory when one is filled (none exists in the forms). Pages: LC 5 -> 6, BG 3 -> 4, others unchanged (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
     questions but they have no position in the old barcode layout, so its pipe records are unchanged. The 13 other forms are not changed.

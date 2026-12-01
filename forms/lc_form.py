@@ -49,6 +49,11 @@ TO_PLACE_BOX = when("shipment_to", "For Transportation to", "Place of Final Dest
 
 COUNTRIES = ["AFGHANISTAN", "ALBANIA", "ALGERIA", "AMERICAN SAMOA", "ANDORRA", "ANGOLA", "ANGUILLA", "ANTARCTICA", "ANTIGUA AND BARBUDA", "ARGENTINA", "ARMENIA", "ARUBA", "AUSTRALIA", "AUSTRIA", "AZERBAIJAN", "BAHAMAS", "BAHRAIN", "BANGLADESH", "BARBADOS", "BELARUS", "BELGIUM", "BELIZE", "BENIN", "BERMUDA", "BHUTAN", "BOLIVIA", "BONAIRE, SINT EUSTATIUS", "BOSNIA-HERZEGOVINA", "BOTSWANA", "BOUVET ISLAND", "BRAZIL", "BRITISH INDIAN OCEAN TER", "BRITISH VIRGIN ISLAND", "BRUNEI DARUSSALAM", "BULGARIA", "BURKINA FASO", "BURUNDI", "CAMBODIA", "CAMEROON", "CANADA", "CAPE VERDE", "CAYMAN ISLANDS", "CENTRAL AFRICAN REPUBLIC", "CHAD", "CHILE", "CHINA", "CHRISTMAS ISLAND", "COCOS (KEELING) ISLANDS", "COLOMBIA", "COMOROS", "CONGO", "CONGO-DemocraticRepublic", "COOK ISLANDS", "COSTA RICA", "CROATIA", "CUBA", "CURACAO", "CYPRUS", "FRANCE", "FRENCH GUIANA", "FRENCH POLYNESIA", "FRENCH SOUTHERN TERR.", "GABON", "GAMBIA", "GEORGIA", "GERMANY", "GHANA", "GIBRALTAR", "GREECE", "GREENLAND", "GRENADA", "GUADELOUPE", "GUAM", "GUATEMALA", "GUERNSEY, C.I.", "GUINEA", "GUINEA BISSAU", "GUYANA", "HAITI", "HEARD & MCDONALD ISLANDS", "HolySee-VaticanCityState", "HONDURAS", "HONG KONG", "HUNGARY", "ICELAND", "INDIA", "INDONESIA", "IRAN", "IRAQ", "IRELAND (IRISH REPUBLIC)", "ISLE OF MAN", "ISRAEL", "ITALY", "IVORY COAST", "JAMAICA", "JAPAN", "JERSEY, C.I.", "JORDAN", "KAZAKHSTAN", "KENYA", "KIRIBATI", "KUWAIT", "KYRGYZSTAN", "LAOS", "LATVIA", "LEBANON", "LESOTHO", "LIBERIA", "LIBYA", "LIECHTENSTEIN", "LITHUANIA", "LUXEMBOURG", "MACAU", "MACEDONIA", "MADAGASCAR, DEM. REP.", "MALAWI", "MALAYSIA", "MALDIVES", "MALI", "MALTA", "MARSHALL ISLANDS", "MARTINIQUE", "MAURITANIA", "MAURITIUS", "MAYOTTE", "MEXICO", "MICRONESIA(FED.STATE OF)", "MOLDOVA, REPUBLIC OF", "MONACO", "MONGOLIA", "MONTENEGRO, REPUBLIC OF", "MONTSERRAT", "MOROCCO", "MOZAMBIQUE", "MYANMAR", "NAMIBIA", "NAURU", "NEPAL", "NETHERLANDS", "NEW CALEDONIA", "NEW ZEALAND", "NICARAGUA", "NIGER", "NIGERIA", "NIUE", "NON SINGAPORE", "NORFOLK ISLAND", "NORTH KOREA", "NORTHERN MARIANA ISLANDS", "NORWAY", "OMAN", "OTHERS", "PAKISTAN", "PALAU", "PalestinianTerr,Occupied", "PANAMA", "PANAMA CANAL ZONE", "PAPUA NEW GUINEA", "PARAGUAY", "PERU", "PHILIPPINES", "PITCAIRN", "POLAND", "PORTUGAL", "PUERTO RICO", "QATAR", "REPUBLIC OF YEMEN", "REUNION ISLAND", "ROMANIA", "RUSSIAN FEDERATION", "RWANDA", "S.GEORGIA&S.SANDWICH IS.", "SAINT HELENA", "SAINT KITTS AND NEVIS", "SAMOA ISLANDS", "SAN MARINO", "SAO TOME AND PRINCIPE", "SAUDI ARABIA", "SENEGAL", "SERBIA, REPUBLIC OF", "SEYCHELLES", "SIERRA LEONE", "SINGAPORE", "SINT MAARTEN, DUTCH PART", "SLOVAKIA", "SLOVENIA", "SOLOMON ISLANDS", "SOMALIA", "SOUTH AFRICA", "SOUTH KOREA", "SPAIN", "SRI LANKA", "ST PIERRE & MIQUELON", "ST. LUCIA", "St.Vincent&TheGrenadines", "SUDAN", "SURINAME", "Svalbard & Jan Mayen Is.", "SWAZILAND", "SWEDEN", "SWITZERLAND", "SYRIAN ARAB REPUBLIC", "TAIWAN", "TAJIKISTAN", "TANZANIA", "THAILAND", "TIMOR-LESTE", "TOGO", "TOKELAU", "TONGA", "TRINIDAD AND TOBAGO", "TUNISIA", "TURKEY", "TURKMENISTAN", "TURKS AND CAICOS ISLANDS", "TUVALU", "U.S. MINOR OUTLAYING IS.", "UGANDA", "UKRAINE", "UNITED ARAB EMIRATES", "UNITED KINGDOM", "UNITED STATES", "URUGUAY", "UZBEKISTAN", "VANUATU", "VENEZUELA", "VIETNAM", "VIRGIN ISLAND, U.S.", "WALLIS & FUTUNA ISLANDS", "WESTERN SAHARA", "YUGOSLAVIA", "ZAMBIA", "ZIMBABWE"]
 
+# The 2-letter country codes (ISO 3166-1 alpha-2: the 249 officially assigned codes, as published by the ISO and the
+# UN; typed in from that list on 1 Dec 2026). Used by the applicant and 3rd party Country boxes: the list shows the code
+# only ("SG") and the QR code carries the code. COUNTRIES above is the old vendor list and is not changed.
+ISO_COUNTRIES = ['AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ', 'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'YE', 'YT', 'ZA', 'ZM', 'ZW']
+
 FORM = {
     "title": "Irrevocable Documentary Credit Application",
     "note": "Please complete in block letters. Dates are DD/MM/YYYY.",
@@ -72,7 +77,7 @@ FORM = {
             text("applicant_address_4", "Applicant address (line 4)", max=35),
             text("applicant_postal_code", "Postal code", max=16),
             text("applicant_town", "Town", max=35, required=True),
-            select("applicant_country", "Country", options=COUNTRIES, required=True),
+            select("applicant_country", "Country", options=ISO_COUNTRIES, required=True),
             text("contact_name", "Contact party for this application & confirmation of FX rate: Name", required=True, max=35),
             text("contact_tel", "Contact party: Tel no", required=True, max=15, format="phone"),
             text("contact_fax", "Contact party: Fax no", max=15, format="phone"),
@@ -89,9 +94,16 @@ FORM = {
         ]),
         section("For the Benefit of a 3rd Party", fields=[
             text("third_party_name", "Name", max=35),
+            text("third_party_name_2", "Name (line 2)", max=35),
+            text("third_party_name_3", "Name (line 3)", max=35),
+            text("third_party_name_4", "Name (line 4)", max=35),
             text("third_party_address_1", "Address", max=35),
             text("third_party_address_2", "Address (line 2)", max=35),
             text("third_party_address_3", "Address (line 3)", max=35),
+            text("third_party_address_4", "Address (line 4)", max=35),
+            text("third_party_postal_code", "Postal code", max=16),
+            text("third_party_town", "Town", max=35),
+            select("third_party_country", "Country", options=ISO_COUNTRIES),
         ]),
         section("Beneficiary", fields=[
             text("beneficiary_name", "Beneficiary's name", required=True, max=35),

@@ -7,7 +7,7 @@ Redrawn from the old trade smart form's SBLC application: the same questions, wo
 listed at the top of lc_form.py and in build.py, section 1. Step by step: GUIDE.md.
 """
 from build import after, date, long, radio, section, select, text
-from lc_form import COUNTRIES, CURRENCIES
+from lc_form import COUNTRIES, CURRENCIES, ISO_COUNTRIES
 
 FORM = {
     "title": "Irrevocable Standby Letter of Credit Application",
@@ -31,7 +31,7 @@ FORM = {
             text("applicant_address_4", "Applicant's address (line 4)", max=35),
             text("applicant_postal_code", "Postal code", max=16),
             text("applicant_town", "Town", max=35, required=True),
-            select("applicant_country", "Country", options=COUNTRIES, required=True),
+            select("applicant_country", "Country", options=ISO_COUNTRIES, required=True),
             text("applicant_contact_name", "Contact person", required=True, max=35),
             text("applicant_tel", "Tel no.", required=True, max=15, format="phone"),
             text("applicant_fax", "Fax no.", required=True, max=15, format="phone"),
@@ -48,9 +48,16 @@ FORM = {
         ]),
         section("For the Benefit of a 3rd Party", fields=[
             text("third_party_name", "Name", max=35),
+            text("third_party_name_2", "Name (line 2)", max=35),
+            text("third_party_name_3", "Name (line 3)", max=35),
+            text("third_party_name_4", "Name (line 4)", max=35),
             text("third_party_address_1", "Address", max=35),
             text("third_party_address_2", "Address (line 2)", max=35),
             text("third_party_address_3", "Address (line 3)", max=35),
+            text("third_party_address_4", "Address (line 4)", max=35),
+            text("third_party_postal_code", "Postal code", max=16),
+            text("third_party_town", "Town", max=35),
+            select("third_party_country", "Country", options=ISO_COUNTRIES),
         ]),
         section("Advising Bank", fields=[
             text("advising_bank_name", "Name", required=True, max=35),

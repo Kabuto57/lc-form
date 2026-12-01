@@ -30,11 +30,11 @@ answer of its question):
   and on any entry: "if": [q, [answers]]  (blank unless the answer is one of these), "d": text used when the result is
   blank (e.g. "0"), "chop": True  (long text in lines padded to 65 characters, joined by {}; Enter becomes {}).
 
-WHAT THE OLD FORMAT CANNOT CARRY (36 of the 114 questions are not in the QR code, exactly as in the old form's barcode; the
+WHAT THE OLD FORMAT CANNOT CARRY (43 of the 121 questions are not in the QR code, exactly as in the old form's barcode; the
 printed PDF still has them): application date, contact name / tel / fax, DC no, bank code, back-to-back (3), "Drafts for the
 percentage" tick and percentage, prepay choice, insurance arrangement and open cover (2), beneficiary contact / tel / fax,
 bank charges tick, post-shipment financing (4), advance payment (2), debit issuance charges (2), authorised person, and the
-4th address line of the applicant and beneficiary (the old form had 3), applicant name lines 2 to 4, postal code, town and country. Positions with no question here use the old
+4th address line of the applicant and beneficiary (the old form had 3), applicant and 3rd party name lines 2 to 4, postal code, town and country, and the 3rd party 4th address line. Positions with no question here use the old
 layout's "if empty" value: 1_02 (CIF number) is 0000000; the eight reserved / unused ones (1_18 1_19 1_23 1_24 1_28 1_29
 1_30 1_35) and 2_09 to 2_11 (HK only) are empty.
 
