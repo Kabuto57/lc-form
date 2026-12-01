@@ -8,16 +8,17 @@ Builds each form file (the same way as build.py), then joins them into one PDF:
   - each form, as built on its own (questions, rules, Check form / Reset form, QR code page), plus a
     "Main menu" button on every page (except the extra QR code pages, which have no buttons).
   - bookmarks for every form.
-The menu is the ordinary page 0; every form's pages follow it as ordinary pages, always in the PDF, in the order of MENU. Nothing
-is hidden, added or deleted when you switch forms (reported for the free Acrobat Reader: 24 Nov hiding a template, 27 Nov deletePages "One or more pages are in use"), so switching
-should not fail there.
-Clicking a form on the menu (or its bookmark) runs openForm (document script "00 menu"): if the tick box (field "ACCEPT",
-on the menu page) is off it asks to tick it, else it goes to that form's first page. A form's first page moves when the
-forms before it get extra QR code pages, so it is worked out at the click (the form's QR code page minus the pages in front
-of it). The "Main menu" button and bookmark are a plain jump to page 0 and keep every answer; Reset form clears one form.
-Only a long answer needs pages added or deleted: Generate QR Code with more than 2 codes copies that form's hidden page
-template ("LC_qrx", one per form) right after the form's QR code page with Template.spawn (or the older spawnPageFromTemplate) and removes them with deletePages;
-the free Reader may refuse that (untested for these pages), and then Generate QR Code says so. Needs JavaScript on for the buttons and checks.
+The PDF opens with ONLY the menu page. Every form's pages are hidden page templates ("LC_0", "LC_1" ..., and "LC_qrx" for the
+extra QR code page), in /Names /Templates, so the form's fields keep their names ("LC.applicant_name").
+Clicking a form on the menu (or its bookmark) runs openForm (document script "00 menu"): if the tick box (field "ACCEPT") is off it
+asks to tick it; else it removes any form pages still there (menuCleanup), copies the form's templates in right after the menu
+with Template.spawn (bRename false; or the older spawnPageFromTemplate) and goes to the form's first page.
+The "Main menu" button on every form page (not the extra QR code pages) asks "Going back to the main menu will clear all your
+answers on this form. Continue?"; Yes clears that form (resetForm) and goes to page 0; it deletes no page. Opening page 0 (its Page Open
+action) runs menuCleanup: it deletes every page after page 0 (last first, each in try/catch) and resets the forms that had pages.
+A box with widgets on a template and on a spawned page may give an array for .page: lcPageOf gives the spawned page number, and every
+script reads .page through it. Generate QR Code with more than 2 codes spawns that form's "LC_qrx" right after its QR code page and
+removes it with deletePages. Needs JavaScript on for the buttons and checks.
 Each form keeps its own rules and QR code: Check form, Reset form, Generate QR Code and Print Form work on that form
 only (its fields are renamed "LC.applicant_name", "BG.applicant_name" ..., and its scripts are made to match).
 Needs the form files below (in forms/) and the engine files in this folder. No terms and conditions pages: the old form has them
@@ -67,21 +68,25 @@ def scoped(js, code, before_qr):
     the PDF, so a form's first page is not fixed (the extra QR code pages of the forms before it push it down): it is found
     when the button is pressed, as the form's QR code page minus before_qr (the number of pages in front of that page in
     the form)."""
+    # a field with a widget on a hidden template AND on a spawned page may give an array (or -1) for .page: lcPageOf (document
+    # script "00 menu") gives the spawned page number. Every read of a box's .page goes through it.
+    js = re.sub(r"\b((?:d|this)\.getField\(\"__qr\"\))\.page\b", r"lcPageOf(\1)", js)
+    js = re.sub(r"\b(qrBox|field)\.page\b", r"lcPageOf(\1)", js)
     js = js.replace("getField(", 'getField("%s." + ' % code)
     js = js.replace("n = d.getNthFieldName(i);", 'n = d.getNthFieldName(i); if (n.indexOf("%s.") != 0) continue; n = n.slice(%d);' % (code, len(code) + 1))
     js = re.sub(r"\b(%s)\b" % "|".join(FUNCTIONS), lambda m: m.group(1) + "_" + code, js)
-    js = js.replace("this.print(true, 0, ", 'this.print(true, this.getField("%s.__qr").page - %d, ' % (code, before_qr))   # from this form's first page
+    js = js.replace("this.print(true, 0, ", 'this.print(true, lcPageOf(this.getField("%s.__qr")) - %d, ' % (code, before_qr))   # from this form's first page
     # an extra QR code page: this form's template, put right after the QR code page and the extra pages already there, not at
     # the end of the PDF (bOverlay false inserts the new page BEFORE page nPage). lcSpawnExtra has both ways of copying it.
     call = 'lcSpawnExtra(d, "qrx", d.numPages)'
     assert call in js or "lcSpawnExtra" not in js, "scoped(): the extra QR page call changed"
-    js = js.replace(call, 'lcSpawnExtra(d, "%s_qrx", d.getField("%s.__qr").page + pages.length + 1)' % (code, code))
+    js = js.replace(call, 'lcSpawnExtra(d, "%s_qrx", lcPageOf(d.getField("%s.__qr")) + pages.length + 1)' % (code, code))
     js = js.replace("this.resetForm();", 'this.resetForm(["%s"]);' % code)
     # The hidden __checks calculation (one per form, 13 in all) runs only for this form: when the box that changed is this
     # form's (an incremental check), or, when no box is named (a full check), only while the page on screen is one of this
     # form's pages (its first page up to its last QR code page, extra pages included; never the menu page). Otherwise all 13
     # forms would do a full check at every open, reset and save. The form's own buttons run their full check themselves.
-    here = ('(function (d) { var q = d.getField("%(c)s.__qr").page, p = d.pageNum; return p >= q - %(n)d && '
+    here = ('(function (d) { var q = lcPageOf(d.getField("%(c)s.__qr")), p = d.pageNum; return q >= 1 && p >= q - %(n)d && '
             '(p <= q || (p <= q + 7 && p <= q + lcExtra_%(c)s(d).length)); })(this)') % {"c": code, "n": before_qr}   # (7 = most extra pages)
     js = js.replace("/*calc*/", 'if (event.source ? String(event.source.name).indexOf("%s.") == 0 : %s) ' % (code, here))
     return js
@@ -151,8 +156,13 @@ def show(code):
 
 
 def to_menu(menu_page):
-    """The action of every Main menu button and the Main menu bookmark: an ordinary jump to page 0 (no JavaScript)."""
+    """The action of the Main menu bookmark: an ordinary jump to page 0 (no JavaScript)."""
     return Dictionary(S=Name.GoTo, D=Array([menu_page.obj, Name.Fit]))
+
+
+def back(code):
+    """The action of a form page's Main menu button (menuBack is in the document script "00 menu")."""
+    return Dictionary(S=Name.JavaScript, JS=String('menuBack(this, "%s");' % code))
 
 
 def tick_box(out, page, rect):
@@ -175,26 +185,76 @@ def tick_box(out, page, rect):
     return field
 
 
-# The document script "00 menu". Every form's pages are ordinary pages, always in the PDF, in MENU order after the menu page
-# (page 0). openForm (a click on the menu or a bookmark) checks the terms tick box (field "ACCEPT"), then goes to the form's
-# first page. That page number is not fixed: a form's extra QR code pages are put in right after its QR code page, which
-# pushes every later form down. So it is found when you click: the form's QR code page ("CODE.__qr") minus the number of
-# pages in front of it in that form (BEFORE_QR). Nothing here adds, deletes, hides or shows a page (the free Acrobat Reader
-# refused some of that when reported, 24 and 27 Nov); only the extra QR code pages of a long answer need Template.spawn / deletePages (acrobat_js.py).
-# Main menu is a plain jump to page 0 and needs no script.
-MENU_JS = """var BEFORE_QR = __BEFORE_QR__;
+# The document script "00 menu". The PDF opens with only the menu page (page 0). Every form's pages are hidden page templates
+# CODE_0, CODE_1 ... (and CODE_qrx, the extra QR code page). openForm (a click on the menu or a bookmark) checks the terms tick
+# box (field "ACCEPT"), removes any form pages still there (menuCleanup), then copies the form's templates in right after the
+# menu with Template.spawn (bRename false: the fields keep their names, "LC.applicant_name") and goes to the first. The Main
+# menu button (menuBack) asks, clears that form's answers (resetForm) and goes to page 0; it does not delete pages. Opening
+# page 0 (its Page Open action) runs menuCleanup: it deletes every page after page 0, last first, and resets the forms whose
+# pages were there (a field's value stays when its page is deleted, because the template still has a widget).
+# lcPageOf: a box with widgets on a template and on a spawned page may give an array or -1 for .page; this gives the
+# spawned page's number (-1 if none). The forms' scripts use it (see scoped). Nothing here calls app.alert except openForm / menuBack.
+MENU_JS = """var PAGES = __PAGES__;
 var TITLES = __TITLES__;
+function lcPageOf(f) {
+  var p = f ? f.page : -1, best = -1, i;
+  if (typeof p == "number") return p;
+  if (p && typeof p.length == "number") {
+    for (i = 0; i < p.length; i++) if (typeof p[i] == "number" && p[i] > best) best = p[i];
+  }
+  return best;
+}
+function menuSpawn(d, name, nPage) {
+  var template = null, firstError = null;
+  try {
+    template = d.getTemplate ? d.getTemplate(name) : null;
+    if (template) { template.spawn({nPage: nPage, bRename: false, bOverlay: false}); return; }
+  } catch (e) { firstError = e; }
+  try {
+    if (typeof d.spawnPageFromTemplate == "function") { d.spawnPageFromTemplate(name, nPage, false, false); return; }
+  } catch (e2) { firstError = e2; }
+  throw new Error("could not add the page " + name + (firstError ? " (" + firstError + ")" : ""));
+}
+function menuCleanup(d) {
+  var codes = [], c, i, calculateWas = d.calculate;
+  for (c in PAGES) {
+    try { if (lcPageOf(d.getField(c + ".__qr")) >= 1) codes.push(c); } catch (e) {}
+  }
+  for (i = d.numPages - 1; i >= 1; i--) {
+    try { d.deletePages(i); } catch (e) {}
+  }
+  d.calculate = false;
+  try { if (codes.length) d.resetForm(codes); } catch (e) {}
+  d.calculate = calculateWas;
+  return d.numPages - 1;
+}
 function openForm(d, code) {
+  var step = "start";
   try {
     if (d.getField("ACCEPT").value == "Off") {
       app.alert("Please tick the box to agree to the Bank's terms and conditions.", 3);
       return;
     }
-    d.pageNum = d.getField(code + ".__qr").page - BEFORE_QR[code];
+    if (d.numPages > 1 && menuCleanup(d) > 0) {
+      app.alert("The PDF viewer could not remove the pages of the form that was open before, so no other form can be opened. Please close this PDF without saving, then open it again.", 1);
+      return;
+    }
+    for (var k = 0; k < PAGES[code]; k++) {
+      step = "add page " + (k + 1);
+      menuSpawn(d, code + "_" + k, 1 + k);
+    }
+    step = "go to the form";
+    d.pageNum = 1;
+    try { d.calculateNow(); } catch (e) {}
   } catch (e) {
-    app.alert("This PDF viewer would not go to " + TITLES[code] + " (" + e.name + ": " + e.message + "). Viewer: " + app.viewerType + " " +
-              app.viewerVersion + ". Scroll down to it instead: the forms follow the menu page in the order listed there.", 1);
+    app.alert("This PDF viewer would not open " + TITLES[code] + " (step " + step + ", " + e.name + ": " + e.message + "). Viewer: " +
+              app.viewerType + " " + app.viewerVersion + ".", 1);
   }
+}
+function menuBack(d, code) {
+  if (app.alert("Going back to the main menu will clear all your answers on this form. Continue?", 2, 2) != 4) return;
+  try { d.resetForm([code]); } catch (e) {}
+  d.pageNum = 0;
 }
 """
 
@@ -206,7 +266,7 @@ def main():
     warnings.filterwarnings("ignore", message="Copying pages")   # the fields are joined by hand below
     out = pikepdf.new()
     menu_page = new_page(out, [])
-    entries, fields, recalcs, scripts, pages_of, qr_extra = [], [], [], [], {}, {}
+    entries, fields, recalcs, scripts, pages_of, qr_extra, form_pages = [], [], [], [], {}, {}, {}
     for group, forms in MENU:
         for file, code in forms:
             spec = load_form(file)   # from the forms folder
@@ -238,10 +298,11 @@ def main():
                                                    text_op("Main menu", x + (64 - width("Main menu", 8)) / 2, H - 21.5, 8, False, (1, 1, 1))).encode("cp1252")))
                 if Name.F1 not in page.Resources.Font:
                     page.Resources.Font.F1 = out.make_indirect(Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name.Helvetica, Encoding=Name.WinAnsiEncoding))
-                link(page, [x, H - 25, x + 64, H - 12], to_menu(menu_page))
+                link(page, [x, H - 25, x + 64, H - 12], back(code))
             title = spec.FORM["title"]
             entries.append((group, title, re.search(r"[A-Z]+-\d+", spec.FORM["formCode"]).group(0), code))
             pages_of[code] = (first, before_qr)
+            form_pages[code] = [out.pages[i].obj for i in range(first, last + 1)]
             qr_extra[code] = out.copy_foreign(extra_page)   # the same copy the fields' widgets point to (see the assert at the end)
 
     # the menu page
@@ -271,12 +332,21 @@ def main():
         F2=out.make_indirect(Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name("/Helvetica-Bold"), Encoding=Name.WinAnsiEncoding))))
     for rect, code in links:
         link(menu_page, rect, show(code))
+    menu_page.obj.AA = Dictionary(O=Dictionary(S=Name.JavaScript, JS=String("try { menuCleanup(this); } catch (e) {}")))   # Page Open
     accept = tick_box(out, menu_page, box_rect)
     assert y > 70, "menu text runs into the footer"
 
     # each form's extra QR code page is a hidden page template ("LC_qrx"): Generate QR Code copies it in only when needed
+    # and so is every form page ("LC_0", "LC_1" ...): taken out of the page tree, so the PDF opens with the menu page only
     templates = Array()
-    for name, page in sorted((f"{code}_qrx", page) for code, page in qr_extra.items()):
+    named = [(f"{code}_qrx", page) for code, page in qr_extra.items()]
+    named += [(f"{code}_{k}", page) for code, pages in form_pages.items() for k, page in enumerate(pages)]
+    del out.pages[1:]
+    for pages in form_pages.values():
+        for p in pages:
+            del p.Parent
+            p.Type = Name.Template   # a hidden template's page is /Type /Template
+    for name, page in sorted(named):
         templates.append(String(name))   # a name tree: names in sorted order
         templates.append(page)
 
@@ -287,7 +357,7 @@ def main():
     dr.Font.Helvetica = dr.Font.Helv
     out.Root.AcroForm = out.make_indirect(Dictionary(Fields=Array(fields + [accept]), DR=dr, DA=String("/Helv 0 Tf 0 g"), CO=Array(recalcs)))
     scripts.append(("00 menu", out.make_indirect(Dictionary(S=Name.JavaScript, JS=String(
-        MENU_JS.replace("__BEFORE_QR__", json.dumps({c: n for c, (_, n) in pages_of.items()}))
+        MENU_JS.replace("__PAGES__", json.dumps({c: n + 1 for c, (_, n) in pages_of.items()}))
         .replace("__TITLES__", json.dumps({c: t for _, t, _, c in entries})))))))
     names = Array()
     for name, action in sorted(scripts):
@@ -307,9 +377,15 @@ def main():
     assert not problems, problems
     tops = [str(f.T) for f in check.Root.AcroForm.Fields]
     assert len(tops) == len(set(tops)) == len(entries) + 1 and "ACCEPT" in tops and "OPEN" not in tops, tops
-    assert len(check.pages) == 1 + sum(before + 1 for _, before in pages_of.values()), "a form's pages are missing"
-    assert len(check.Root.Names.Templates.Names) == 2 * len(entries)
+    assert len(check.pages) == 1, "only the menu page may be in the page tree"
+    assert len(check.Root.Names.Templates.Names) == 2 * (len(entries) + sum(before + 1 for _, before in pages_of.values())), "a form's page templates are missing"
     names = {str(n): p for n, p in zip(*[iter(check.Root.Names.Templates.Names)] * 2)}
+    for code, (_, before) in pages_of.items():   # every form page is a template, in order, and the widgets point at it
+        for k in range(before + 1):
+            assert names[f"{code}_{k}"].Type == Name.Template and Name.Parent not in names[f"{code}_{k}"], f"{code}_{k}"
+        qr = next(f for f in next(f for f in check.Root.AcroForm.Fields if str(f.T) == code).Kids if str(f.T) == "__qr")
+        assert qr.Kids[0].P.objgen == names[f"{code}_{before}"].objgen, f"{code}: the QR code box is not on its last template"
+    assert "/O" in check.pages[0].obj.AA and "menuCleanup" in str(check.pages[0].obj.AA.O.JS), "the menu's Page Open action is missing"
     for entry in entries:   # each form's extra QR code page is its template, and its QR rows sit on that very page
         code = entry[3]
         row = next(f for f in check.Root.AcroForm.Fields if str(f.T) == code).Kids
@@ -317,10 +393,10 @@ def main():
         assert row.P.objgen == names[f"{code}_qrx"].objgen, f"{code}: extra QR rows are not on the template"
     assert Name.Pages not in check.Root.Names
     js = next(str(x.JS) for n, x in zip(*[iter(check.Root.Names.JavaScript.Names)] * 2) if str(n) == "00 menu")
-    assert "__BEFORE_QR__" not in js and "__TITLES__" not in js and "spawn" not in js
+    assert "__PAGES__" not in js and "__TITLES__" not in js and "function menuCleanup" in js and "function lcPageOf" in js
     assert any(str(a.get("/T")) == "ACCEPT" for a in check.pages[0].obj.Annots), "tick box missing"
     print(f"Wrote out/Trade-Application-Forms.pdf: menu page + {len(entries)} forms "
-          f"({sum(n + 1 for _, n in pages_of.values())} form pages, all kept in the PDF)")
+          f"({sum(n + 1 for _, n in pages_of.values())} form pages, all hidden page templates)")
 
 
 if __name__ == "__main__":
