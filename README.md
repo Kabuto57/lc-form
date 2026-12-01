@@ -3,8 +3,8 @@
 This project builds one PDF: the **Irrevocable Documentary Credit Application** (Demo Bank, Form LC-01 · v1.0 · Nov 2026).
 It's a fillable form with Adobe Acrobat JavaScript checks and a QR code page. It's built in **Python**.
 
-- 4 pages today: 3 pages of questions, plus the QR code page (no page limit: more questions add pages). Long answers add extra QR code pages while they are needed (up to 7 more, two codes each).
-- 835 PDF fields: 108 questions, plus date lists, tick-any boxes, buttons and the rows of four QR codes (177 each: two on the QR code page, two on the extra QR code page, which is a hidden template until needed).
+- 6 pages today: 5 pages of questions, plus the QR code page (no page limit: more questions add pages). Long answers add extra QR code pages while they are needed (up to 7 more, two codes each).
+- 845 PDF fields: 114 questions, plus date lists, tick-any boxes, buttons and the rows of four QR codes (177 each: two on the QR code page, two on the extra QR code page, which is a hidden template until needed).
 
 ## Libraries used
 
@@ -79,7 +79,7 @@ below describe `lc_form.py`: when you change the form, update them here too.
 
 ```
                  ┌──────────────────────────────────────────────────────────────┐
-  forms/         │ THE FORM (what it asks): 108 questions, options and rules    │  ← you edit this
+  forms/         │ THE FORM (what it asks): 114 questions, options and rules    │  ← you edit this
   lc_form.py     │ FORM, DEFAULTS, and the setting PDF_NAME                     │
                  └──────────────────────────────┬───────────────────────────────┘
                                                 ▼  python build.py lc_form.py
@@ -281,13 +281,19 @@ applies then, but stays optional.
 | No. | Field | Question | Type | Mandatory | Max | Format |
 |---|---|---|---|---|---|---|
 | 3.1 | `applicant_name` | Applicant name | text | **always** | 35 |  |
-| 3.2 | `applicant_address_1` | Applicant address | text | **always** | 35 |  |
-| 3.3 | `applicant_address_2` | Applicant address (line 2) | text | no | 35 |  |
-| 3.4 | `applicant_address_3` | Applicant address (line 3) | text | no | 35 |  |
-| 3.5 | `applicant_address_4` | Applicant address (line 4) | text | no | 35 |  |
-| 3.6 | `contact_name` | Contact party for this application & confirmation of FX rate: Name | text | **always** | 35 |  |
-| 3.7 | `contact_tel` | Contact party: Tel no | text | **always** | 15 | phone |
-| 3.8 | `contact_fax` | Contact party: Fax no | text | no | 15 | phone |
+| 3.2 | `applicant_name_2` | Applicant name (line 2) | text | no | 35 |  |
+| 3.3 | `applicant_name_3` | Applicant name (line 3) | text | no | 35 |  |
+| 3.4 | `applicant_name_4` | Applicant name (line 4) | text | no | 35 |  |
+| 3.5 | `applicant_address_1` | Applicant address | text | **always** | 35 |  |
+| 3.6 | `applicant_address_2` | Applicant address (line 2) | text | no | 35 |  |
+| 3.7 | `applicant_address_3` | Applicant address (line 3) | text | no | 35 |  |
+| 3.8 | `applicant_address_4` | Applicant address (line 4) | text | no | 35 |  |
+| 3.9 | `applicant_postal_code` | Postal code | text | no | 16 |  |
+| 3.10 | `applicant_town` | Town | text | **always** | 35 |  |
+| 3.11 | `applicant_country` | Country | drop-down: AFGHANISTAN / ALBANIA / ... / ZIMBABWE (233 countries, the list at the top of `forms/lc_form.py`) | **always** |  |  |
+| 3.12 | `contact_name` | Contact party for this application & confirmation of FX rate: Name | text | **always** | 35 |  |
+| 3.13 | `contact_tel` | Contact party: Tel no | text | **always** | 15 | phone |
+| 3.14 | `contact_fax` | Contact party: Fax no | text | no | 15 | phone |
 
 **4. For Bank Use Only** (bank use only)
 
@@ -673,8 +679,8 @@ one space or nothing, because the hidden box is single-line and Acrobat Pro turn
 drop it). Any other difference, even one extra space in an answer, counts as a changed answer. `check_pipe.py` tries every such
 character in 27 boxes and Print Form with each way of storing the newlines.
 
-**What the old format does not carry** (30 of the 108 questions, so they are not in the QR code, as in the old form's barcode; the
-printed PDF has them): application date; contact name / tel / fax; DC no, bank code; back-to-back (3); the "Drafts for the percentage"
+**What the old format does not carry** (36 of the 114 questions, so they are not in the QR code, as in the old form's barcode; the
+printed PDF has them): application date; applicant name lines 2 to 4, postal code, town and country (added 1 Dec, no position in the old layout); contact name / tel / fax; DC no, bank code; back-to-back (3); the "Drafts for the percentage"
 tick and the percentage; prepay choice; insurance arrangement and open cover no / with; beneficiary contact / tel / fax; the bank
 charges tick; post-shipment financing, financing type, currency, forward contract no; advance payment and account; debit
 issuance charges and account; authorised person; and the 4th address line of the applicant and the beneficiary (the old form had 3
@@ -1143,3 +1149,11 @@ layout: box widths are worked out from the label and `max`.
     tested in the Reader; Check form / Generate QR Code / Print Form through the real buttons (only `lcDrawQr_LC` and the
     page-number helpers were called); Print Form's range was only read from the script text; saving with an extra QR page
     present.
+
+53. **Applicant: name 4 lines, address 4 lines, postal code, town, country (all six SG forms).** From the 1 Dec presentation feedback.
+    LC, LC Amendment, SBLC, SBLC Amendment, BG and BG Amendment now ask: Applicant name in 4 boxes of 35 (`applicant_name` stays
+    line 1, so the QR intake keeps working; new `applicant_name_2` to `_4`), address in 4 boxes of 35 (`applicant_address_4` added
+    where there were 3), `applicant_postal_code` (16, optional), `applicant_town` (35) and `applicant_country` (drop-down of
+    `COUNTRIES`). Town and Country are mandatory only where address line 1 is (the three application forms); optional on the
+    amendments. Pages: LC 5 -> 6, BG 3 -> 4, others unchanged (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
+    questions but they have no position in the old barcode layout, so its pipe records are unchanged. The 13 other forms are not changed.
