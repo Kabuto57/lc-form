@@ -575,6 +575,8 @@ only up to the last QR page in use).
    {"form": "LC-01", "version": "1.0", "saved": "2026-11-12T16:30", "complete": true,
     "data": {"applicant_name": "TAN ENGINEERING PTE LTD", "tolerance": true, "bencert_sent_by": ["faxed"], "...": "..."}}
    ```
+   - `"form"` and `"version"` come from the form's `formCode` (`Form LC-01 · v1.0 · Nov 2026`). A country version made in
+     PDF Template Studio has the country after the version (`v1.0-HK`), and then the QR code says `"version": "1.0-HK"`.
    - The JSON is padded with spaces to fill the codes it needs: 2,300 bytes for one code, 4,600 for two, and so on up
      to 36,800 for 16.
    - 16 codes hold 36,800 bytes. Only if the answers are longer still are Goods description and then
@@ -1165,3 +1167,10 @@ layout: box widths are worked out from the label and `max`.
     amendments. The three application forms (LC, SBLC, BG) also get the same layout in "For the Benefit of a 3rd Party": `third_party_name` stays line 1, new `third_party_name_2` to `_4`, `third_party_address_4`, `third_party_postal_code` (16), `third_party_town` (35), `third_party_country` (ISO codes); all optional, and no rule makes the rest mandatory when one is filled (none exists in the forms). Pages: LC 5 -> 6 (with the longer Applicant section, Credit Amount and Price Basis spill onto page 2, and Shipment keeps `new_page=True` (the user's choice, 1 Dec), so page 2 is mostly blank), BG 3 -> 4, others unchanged. Every name line and address line (applicant, and 3rd party on LC / SBLC / BG) is a row of its own (`cols=12`); Postal code, Town and Country share the row after them (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
     questions but they have no position in the old barcode layout, so its pipe records are unchanged. The 13 other forms are not changed.
     **QR size:** the LC worst case (both long paragraphs at 6,500 characters, everything else filled) is now 8 QR codes (was 7), measured by the reviewer; `proof_multiqr.py` (outside this repo, stale since item 52) still tests 1 / 2 / 4 / 7.
+
+54. **QR `"version"` may carry a country (`1.0-HK`).** PDF Template Studio now makes country versions of these forms (a base form
+    plus a small file of one country's changes). A country form's `formCode` reads `Form LC-01 · v1.0-HK · Nov 2026`, and the QR
+    code must say which version made it, so `pdf_writer.py` (`document_script`) reads the version as digits and dots plus an
+    optional `-` and two capital letters (`v([\d.]+(?:-[A-Z]{2})?)`). Forms without a country read exactly as before (`1.0`), so every
+    base build is unchanged (the 14 forms and the main menu were rebuilt before and after and compared). Studio's copy of the same
+    rule is in `src/smartform/rules.ts`.

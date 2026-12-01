@@ -151,7 +151,7 @@ def document_script(layout, table):
     form, questions = layout.form, layout.questions
     tick_any = ", ".join(f"{json.dumps(q['id'])}: {js_json(q.get('options') or [])}" for q in questions if q["kind"] == "checks")
     code = re.search(r"[A-Z]+-\d+", form.get("formCode") or "")     # "LC-01"
-    version = re.search(r"v([\d.]+)", form.get("formCode") or "")   # "1.0"
+    version = re.search(r"v([\d.]+(?:-[A-Z]{2})?)", form.get("formCode") or "")   # "1.0", or "1.0-HK" for a country version
     pipe = form.get("qrFormat") == "pipe"   # the 4 pipe-delimited records of the old smart form instead of the JSON (acrobat_js.py, PIPE_JS)
     text = script("document", MODEL=js_json(table), DEPS=js_json(dependency_index(table, form.get("checks") or [])), DATES=js_json([q["id"] for q in questions if q["kind"] == "date"]),
                   GROUPS=tick_any, LONG=js_json([q["id"] for q in questions if q["kind"] == "long"]),
