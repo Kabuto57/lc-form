@@ -135,6 +135,7 @@ form files: `python build.py lc_form.py` looks there, and says so if the file is
 | `acrobat_js.py` | The JavaScript Acrobat runs inside the PDF: `DOCUMENT_JS` (rules engine, QR codes' text, QR encoder, drawing of up to 16 codes over the QR page and the extra QR pages) `PIPE_JS` (the pipe-format records, added to the pipe form's document script only) and `BUTTON_JS` (one entry per button). Plain ASCII only. | To change how answers are checked or what a button does |
 | `GUIDE.md` | Step-by-step guide for beginners, including copying the files to a work computer and fixing common problems. | Everyone, first |
 | `README.md` | This reference. | When you need the details |
+| `tools/reader_test_build.py` | **Test PDF for the free Adobe Reader** (`python tools/reader_test_build.py` -> `Reader-Test.pdf`). Python standard library only (no pikepdf), so it also runs on a computer that cannot install anything. Open the PDF in Reader (JavaScript on), click Run all tests: it reports OK or BLOCKED for 11 page tricks (hide a field, reset, layer, copy a page with `Template.spawn` and `spawnPageFromTemplate`, delete pages, repeat, old template show/hide, delete an original page) in a box you can copy. Not needed to build a form. | To find out what the free Reader allows |
 | `requirements.txt` | pikepdf and its three dependencies, at exact versions. | Setup |
 
 **Where to change what:**
@@ -1065,3 +1066,18 @@ layout: box widths are worked out from the label and `max`.
     is not found. `pdf_writer.py`'s self-check looks for the new call. To try (2) in Acrobat Pro, type
     `lcNoTemplateSpawn = true` in the console (skips (1)). `proof_multiqr.py` has three new stand-ins (D: `getTemplate` gives
     null; E: no `getTemplate`; N: neither call) and runs them, also for every form of the joined PDF.
+
+51. **Reader test PDF that needs no download.** (Item 50 lives in another working copy.) The DBS work laptop cannot download
+    files and has no pikepdf, so `tools/reader_test_build.py` builds the Reader test PDF with the Python standard library
+    only (3.9+; plain text PDF, exact xref). One page: a "Run all tests" button (nothing runs at open), a field T1, a layer, a
+    large read-only multi-line box RESULT (select and copy the text; the same text is also shown with `app.alert`), and a
+    hidden page template "TPL" in `/Names /Templates` (not in the page tree). Each of 11 tests is tried on its own and
+    reported OK or BLOCKED (error name: message): 1 hide/show a field, 2 reset a field, 3 layer off/on, 4 `Template.spawn`
+    (bRename true, bOverlay false, as `lcSpawnExtra`), 5 delete that copy, 6 `spawnPageFromTemplate` (item 49 fallback),
+    7 delete it, 8 spawn again after a delete, 9 delete it, 10 `template.hidden` (item 33 way, expected to fail in Reader),
+    11 delete an original page (spawns first so the document never has zero pages; last, because the test page may be gone
+    after it). The first line gives `app.viewerType`, `viewerVersion`, `viewerVariation`; the last gives the final page count.
+    **From GitHub on a computer that cannot download:** open `tools/reader_test_build.py` on github.com, click Raw, select
+    all and copy, paste into a new file `reader_test_build.py`, run `python reader_test_build.py`; it writes
+    `Reader-Test.pdf` next to it (or give a path: `python reader_test_build.py C:\Temp\Reader-Test.pdf`). Open that in Reader.
+    This replaces the pikepdf-based `reader_test.py` in `lc-form-extras/tools` for that machine.
