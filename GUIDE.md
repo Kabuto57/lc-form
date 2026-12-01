@@ -24,7 +24,7 @@ lc-form/
 ```
 
 **Building a PDF needs:** `build.py`, `layout.py`, `pdf_writer.py`, `acrobat_js.py` in one folder, and the form
-file in a `forms` folder inside it (`forms/lc_form.py`). The other trade forms use `lc_form.py`'s currency list, so
+file in a `forms` folder inside it (`forms/lc_form.py`). The other trade forms use `lc_form.py`'s currency and country lists (`CURRENCIES`, `COUNTRIES`, `ISO_COUNTRIES`), so
 copy `forms/lc_form.py` too when you build them.
 
 ## 0. Getting the files onto a work computer

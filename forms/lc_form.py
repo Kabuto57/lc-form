@@ -4,7 +4,7 @@ Build it:   python build.py lc_form.py     -> out/LC-Application.pdf
 
 The questions keep the order and full wording of the Bank's form. The id (first word in quotes) is the answer's name
 in the PDF and in the QR code: don't change it lightly, the Bank's system reads it. Other form files use this file's
-currency and country lists (CURRENCIES, COUNTRIES), so keep them here. Step by step: GUIDE.md.
+currency and country lists (CURRENCIES, COUNTRIES, ISO_COUNTRIES), so keep them here. Step by step: GUIDE.md.
 
 WHAT YOU CAN CUSTOMISE (all in this file; every option is also listed in build.py, section 1)
     THE WHOLE FORM      FORM = {...}: "title", "note" (under the title), "issuer" (top of every page), "formCode" (footer
@@ -53,6 +53,10 @@ COUNTRIES = ["AFGHANISTAN", "ALBANIA", "ALGERIA", "AMERICAN SAMOA", "ANDORRA", "
 # UN; typed in from that list on 1 Dec 2026). Used by the applicant and 3rd party Country boxes: the list shows the code
 # only ("SG") and the QR code carries the code. COUNTRIES above is the old vendor list and is not changed.
 ISO_COUNTRIES = ['AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ', 'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'YE', 'YT', 'ZA', 'ZM', 'ZW']
+# Guard: a mistyped edit of the list above stops the build here, with this message.
+assert len(ISO_COUNTRIES) == 249 and len(set(ISO_COUNTRIES)) == 249 and ISO_COUNTRIES == sorted(ISO_COUNTRIES) and \
+    all(len(c) == 2 and c.isalpha() and c.isupper() for c in ISO_COUNTRIES), \
+    "ISO_COUNTRIES must be 249 different, sorted, 2-capital-letter codes (ISO 3166-1 alpha-2)"
 
 FORM = {
     "title": "Irrevocable Documentary Credit Application",
@@ -127,7 +131,7 @@ FORM = {
             radio("price_basis", "Price basis", ["FOB", "CFR", "CIF", "Local Delivery", "FCA", "CIP", "CPT", "Others"], required=True),
             text("price_basis_other", "Others (please specify)", max=35, requiredIf=when("price_basis", "Others")),
         ]),
-        section("Shipment", new_page=True, fields=[
+        section("Shipment", fields=[
             radio("partial_shipment", "Partial shipment", ["allowed", "not allowed"], required=True),
             radio("transhipment", "Transhipment", ["allowed", "not allowed"], required=True),
             select("shipment_from", "Shipment from", options=[PORT_OF_LOADING, "Dispatch from", "Place of Taking in charge", "Place of Receipt"]),

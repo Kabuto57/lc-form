@@ -3,7 +3,7 @@
 This project builds one PDF: the **Irrevocable Documentary Credit Application** (Demo Bank, Form LC-01 · v1.0 · Nov 2026).
 It's a fillable form with Adobe Acrobat JavaScript checks and a QR code page. It's built in **Python**.
 
-- 6 pages today: 5 pages of questions, plus the QR code page (no page limit: more questions add pages). Long answers add extra QR code pages while they are needed (up to 7 more, two codes each).
+- 5 pages today: 4 pages of questions, plus the QR code page (no page limit: more questions add pages). Long answers add extra QR code pages while they are needed (up to 7 more, two codes each).
 - 852 PDF fields: 121 questions, plus date lists, tick-any boxes, buttons and the rows of four QR codes (177 each: two on the QR code page, two on the extra QR code page, which is a hidden template until needed).
 
 ## Libraries used
@@ -580,7 +580,7 @@ only up to the last QR page in use).
    - 16 codes hold 36,800 bytes. Only if the answers are longer still are Goods description and then
      Additional conditions shortened (ending in "...") and listed in `"truncated"`. The full text stays in the
      PDF's fields. (The LC form's worst case, both long paragraphs at their 6,500 characters and other answers filled,
-     is about 15,300 characters: 7 codes, nothing shortened.)
+     is about 15,300 characters: 8 codes since the applicant and 3rd party name / address / postal code / town / country boxes were added (item 53), nothing shortened.)
 2. **Splitting: `lcDrawQr` (`acrobat_js.py`).** The text is cut into consecutive equal slices, one per code (2,300 bytes
    each when padded). Each code is marked with the QR standard's **structured append**
    header (its index, the total, and a check value, the parity, of the whole text), so scanners that support it join
@@ -634,7 +634,7 @@ is not in `requirements.txt`). Build first (`python build_all.py` too, to test t
 document and button scripts out of the built PDF, runs them under Node with a small stand-in for Acrobat's document (fields,
 pages, `Template.spawn`, `deletePages`, `print`, `app.alert`), presses Generate QR Code, Print Form, Reset form and the
 before-save warning, and decodes every code that was drawn with zxing-cpp. For payloads of about 2,000 / 4,000 / 9,000 and
-15,300 characters it checks that 1 / 2 / 4 / 7 codes come out; each code's structured-append index, total and parity are
+15,300 characters it checks that 1 / 2 / 4 / 7 codes come out (its sizes are fixed in the script; the LC form's real worst case is now 8 codes, item 53); each code's structured-append index, total and parity are
 right (read straight from the code's modules); the codes joined in order equal the payload byte for byte; nothing is
 shortened; the printed range ends at the last code's page; shrinking back leaves no stale code, frame or label on any page
 (also when `deletePages` is refused); a blanked code or changed answer stops Print Form; when the viewer refuses to add a
@@ -718,7 +718,7 @@ over 65 characters and with Enter, every option of every question, both states o
 then it changes one code in the table and checks the comparison fails. `--decode` (needs `zxing-cpp`, install it in a scratch
 venv, it is not in `requirements.txt`) also runs the Generate QR Code script in the fake document, draws the QR matrices
 it fills in and decodes them with zxing-cpp: the decoded text must equal the 4 joined records, for 1 to 2 codes and (the table with its cuts removed)
-5 to 7 codes over the extra pages. The fake document has pages, the hidden `qrx` template, `Template.spawn` and `deletePages`, like
+5 to 7 codes over the extra pages (the LC worst case is now 8 codes, item 53; this check was not widened). The fake document has pages, the hidden `qrx` template, `Template.spawn` and `deletePages`, like
 `proof_multiqr.py`'s. It also checks that the build refuses `codes` where there are no answers to map. Exit 0 = all matched.
 NOT tested: Acrobat itself (the stand-in has fields, pages and nothing else).
 
@@ -1162,5 +1162,6 @@ layout: box widths are worked out from the label and `max`.
     line 1, so the QR intake keeps working; new `applicant_name_2` to `_4`), address in 4 boxes of 35 (`applicant_address_4` added
     where there were 3), `applicant_postal_code` (16, optional), `applicant_town` (35) and `applicant_country` (drop-down of
     2-letter ISO codes, `ISO_COUNTRIES` in `forms/lc_form.py`, shown and carried as the code only, e.g. `SG`; the old `COUNTRIES` list and `beneficiary_country` are unchanged). Town and Country are mandatory only where address line 1 is (the three application forms); optional on the
-    amendments. The three application forms (LC, SBLC, BG) also get the same layout in "For the Benefit of a 3rd Party": `third_party_name` stays line 1, new `third_party_name_2` to `_4`, `third_party_address_4`, `third_party_postal_code` (16), `third_party_town` (35), `third_party_country` (ISO codes); all optional, and no rule makes the rest mandatory when one is filled (none exists in the forms). Pages: LC 5 -> 6, BG 3 -> 4, others unchanged (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
+    amendments. The three application forms (LC, SBLC, BG) also get the same layout in "For the Benefit of a 3rd Party": `third_party_name` stays line 1, new `third_party_name_2` to `_4`, `third_party_address_4`, `third_party_postal_code` (16), `third_party_town` (35), `third_party_country` (ISO codes); all optional, and no rule makes the rest mandatory when one is filled (none exists in the forms). Pages: LC stays 5 (Shipment no longer starts a new page: with the longer Applicant section the Credit Amount and Price Basis sections had spilled onto an almost empty page 2, so `new_page=True` was removed from Shipment in `forms/lc_form.py`), BG 3 -> 4, others unchanged (SBLC 3, amendments 3). The pipe form (LC-01P) gets the same
     questions but they have no position in the old barcode layout, so its pipe records are unchanged. The 13 other forms are not changed.
+    **QR size:** the LC worst case (both long paragraphs at 6,500 characters, everything else filled) is now 8 QR codes (was 7), measured by the reviewer; `proof_multiqr.py` (outside this repo, stale since item 52) still tests 1 / 2 / 4 / 7.
