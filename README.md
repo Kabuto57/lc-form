@@ -1092,8 +1092,8 @@ layout: box widths are worked out from the label and `max`.
     `menuCleanup` (an alert and stop if pages cannot be removed), then it spawns the templates in order after page 0
     (`bRename: false`; `spawnPageFromTemplate` fallback) and goes to page 1. Main menu button and Main menu bookmark
     (`menuBack` / `menuBookmark`; with no form open the bookmark just goes to page 0): `app.alert(..., 2, 2) == 4` ->
-    `menuGoBack`: `resetForm(["LC"])`, sets the flag `lcAllowClean`, `pageNum = 0`; it deletes no page itself.
-    **The menu page's Page Open action (`menuPageOpen`) deletes only while `lcAllowClean` is set** and clears it first, because
+    `menuGoBack`: `resetForm(["LC"])`, sets the flag `lcAllowClean` (the time in ms), `pageNum = 0`; it deletes no page itself.
+    **The menu page's Page Open action (`menuPageOpen`) deletes only within 5 s of that flag and while the open form has no answers** (it clears the flag first; a stuck flag is too old to count, and answers typed after a Yes keep the form), because
     Page Open also fires on scrolling up to page 0, zoom, the bookmark and reopening a saved file, and must not wipe a form
     then; `menuCleanup` (never an alert) deletes every later page, last first, each in try/catch, resets the forms that had
     pages, and returns at once if a cleanup is already running (`MENU_BUSY`: a delete can fire Page Open again). `lcPageOf`
@@ -1114,8 +1114,7 @@ layout: box widths are worked out from the label and `max`.
     `menuGoBack` followed by `pageNum = 0` did not fire Page Open within 10 s (the flag stayed set and nothing was deleted); the
     repeat worked. If Page Open does not fire, the pages stay until `openForm` removes them (it asks only if answers exist).
     **Known risks / NOT checked:** the free Reader (spawn with `bRename false`, `deletePages` from Page Open); real mouse
-    clicks; the alerts (`menuBack`, `openForm`'s two); `lcAllowClean` stays set if Page Open never fires, and then the next
-    Page Open on page 0 deletes without asking; the extra QR pages still use `bRename: true` (needed: with false two extras
+    clicks; the alerts (`menuBack`, `openForm`'s two); if Page Open never fires after a Yes the pages stay until `openForm` removes them; the extra QR pages still use `bRename: true` (needed: with false two extras
     would share field names and show the same codes), the one place spawned names differ from the form's names, and not
     tested in the Reader; Check form / Generate QR Code / Print Form through the real buttons (only `lcDrawQr_LC` and the
     page-number helpers were called); Print Form's range was only read from the script text; saving with an extra QR page

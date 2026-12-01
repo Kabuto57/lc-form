@@ -186,8 +186,8 @@ def tick_box(out, page, rect):
 # CODE_0, CODE_1 ... (and CODE_qrx, the extra QR code page). openForm (a click on the menu or a bookmark) checks the terms tick
 # box (field "ACCEPT"), removes any form pages still there (menuCleanup), then copies the form's templates in right after the
 # menu with Template.spawn (bRename false: the fields keep their names, "LC.applicant_name") and goes to the first. The Main
-# menu button (menuBack, also the Main menu bookmark) asks, clears that form's answers (resetForm), sets lcAllowClean and goes to
-# page 0; it deletes no page itself. Page 0's Page Open action (menuPageOpen) runs menuCleanup only when lcAllowClean is set (Page
+# menu button (menuBack, also the Main menu bookmark) asks, clears that form's answers (resetForm), sets lcAllowClean (the time) and goes to
+# page 0; it deletes no page itself. Page 0's Page Open action (menuPageOpen) runs menuCleanup only within 5 s of that and while the form has no answers (Page
 # Open also fires on scrolling up, zoom, a bookmark, reopening a saved file, and must not delete a form then): it deletes every
 # page after page 0, last first, and resets the forms whose pages were there (a field's value stays when its page is deleted,
 # because the template still has a widget). openForm cleans leftover pages itself, asking first if that form has answers.
@@ -214,7 +214,7 @@ function menuSpawn(d, name, nPage) {
   } catch (e2) { firstError = e2; }
   throw new Error("could not add the page " + name + (firstError ? " (" + firstError + ")" : ""));
 }
-var lcAllowClean = false;   // only menuGoBack sets it: the page 0 Page Open action deletes the form's pages only when it is set
+var lcAllowClean = 0;   // only menuGoBack sets it (to the time, in ms): the page 0 Page Open action deletes the form's pages only within 5 s of it
 var MENU_BUSY = false;      // a cleanup is running (a delete inside it can fire Page Open again)
 function menuOpenCode(d) {   // the code of the form whose pages are in the PDF now ("" if none)
   for (var c in PAGES) {
@@ -254,14 +254,17 @@ function menuCleanup(d) {   // never alerts; returns the number of pages left af
   return d.numPages - 1;
 }
 function menuPageOpen(d) {   // the menu page's Page Open action: it also fires on scrolling, zoom, the bookmark, reopening
-  if (!lcAllowClean) return;
-  lcAllowClean = false;
+  var t = lcAllowClean;
+  lcAllowClean = 0;
+  if (!t || new Date().getTime() - t > 5000) return;   // no Yes just now (a stuck flag is too old to count)
+  var was = menuOpenCode(d);
+  if (was != "" && menuHasAnswers(d, was)) return;      // after a real Yes the form was just cleared: answers mean the person came back to it
   menuCleanup(d);
 }
 function openForm(d, code) {
   var step = "start";
   try {
-    lcAllowClean = false;
+    lcAllowClean = 0;
     if (d.getField("ACCEPT").value == "Off") {
       app.alert("Please tick the box to agree to the Bank's terms and conditions.", 3);
       return;
@@ -269,7 +272,7 @@ function openForm(d, code) {
     if (d.numPages > 1) {
       var was = menuOpenCode(d);
       if (was != "" && menuHasAnswers(d, was) &&
-          app.alert("Opening another form will clear all your answers on " + TITLES[was] + ". Continue?", 2, 2) != 4) return;
+          app.alert("Opening a form will clear all your answers on " + TITLES[was] + ". Continue?", 2, 2) != 4) return;
       if (menuCleanup(d) > 0) {
         app.alert("The PDF viewer could not remove the pages of the form that was open before, so no other form can be opened. Please close this PDF without saving, then open it again.", 1);
         return;
@@ -289,8 +292,8 @@ function openForm(d, code) {
 }
 function menuGoBack(d, code) {   // what runs after Yes: clear the form, allow the cleanup, go to page 0 (its Page Open deletes the pages)
   try { d.resetForm([code]); } catch (e) {}
-  lcAllowClean = true;
-  try { d.pageNum = 0; } catch (e) { lcAllowClean = false; throw e; }
+  lcAllowClean = new Date().getTime();
+  try { d.pageNum = 0; } catch (e) { lcAllowClean = 0; throw e; }
 }
 function menuBack(d, code) {
   if (app.alert("Going back to the main menu will clear all your answers on this form. Continue?", 2, 2) != 4) return;
@@ -450,8 +453,10 @@ def main():
     js = next(str(x.JS) for n, x in zip(*[iter(check.Root.Names.JavaScript.Names)] * 2) if str(n) == "00 menu")
     assert "__PAGES__" not in js and "__TITLES__" not in js and "function menuCleanup" in js and "function lcPageOf" in js
     pageopen = js[js.index("function menuPageOpen"):js.index("function openForm")]
-    assert "if (!lcAllowClean) return;" in pageopen and pageopen.index("lcAllowClean = false") < pageopen.index("menuCleanup(d)"), "Page Open must check and clear the flag first"
-    assert js.count("lcAllowClean = true") == 1 and "lcAllowClean = true;\n  try { d.pageNum = 0;" in js, "only menuGoBack may set the flag, just before pageNum = 0"
+    assert ("var t = lcAllowClean;\n  lcAllowClean = 0;\n  if (!t || new Date().getTime() - t > 5000) return;" in pageopen
+            and "menuHasAnswers(d, was)) return;" in pageopen and pageopen.index("lcAllowClean = 0") < pageopen.index("menuCleanup(d)")
+            and "setTimeOut" not in js), "Page Open must clear the flag first, ignore an old flag (5 s) and a form with answers"
+    assert js.count("lcAllowClean = new Date().getTime()") == 1 and "lcAllowClean = new Date().getTime();\n  try { d.pageNum = 0;" in js, "only menuGoBack may set the flag (a time), just before pageNum = 0"
     assert "if (MENU_BUSY) return" in js, "menuCleanup has no re-entrancy guard"
     assert any(str(a.get("/T")) == "ACCEPT" for a in check.pages[0].obj.Annots), "tick box missing"
     print(f"Wrote out/Trade-Application-Forms.pdf: menu page + {len(entries)} forms "
