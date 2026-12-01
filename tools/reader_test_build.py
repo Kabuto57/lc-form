@@ -19,7 +19,7 @@ var d = this, r = [], n0 = d.numPages;
 function t(name, f) { try { r.push("OK       " + name + (f() || "")); } catch (e) { r.push("BLOCKED  " + name + "  (" + e.name + ": " + e.message + ")"); } }
 function pg() { return "  (pages now " + d.numPages + ")"; }
 function spawn() { d.getTemplate("TPL").spawn({nPage: d.numPages, bRename: true, bOverlay: false}); }
-function del() { if (d.numPages <= 1) throw new Error("only one page, nothing to delete"); d.deletePages(d.numPages - 1); }
+function del() { if (d.numPages <= n0) throw new Error("no spawned page to delete"); d.deletePages(d.numPages - 1); }
 function show() { var s = r.join("\n"); try { d.getField("RESULT").value = s; } catch (e) {} return s; }
 r.push("Viewer: " + app.viewerType + " " + app.viewerVersion + " (" + app.viewerVariation + ")");
 r.push("Pages at start: " + n0);
@@ -33,9 +33,9 @@ t("7 deletePages of that copy", function () { del(); return pg(); });
 t("8 spawn again after a delete", function () { spawn(); return pg(); });
 t("9 delete that one too", function () { del(); return pg(); });
 t("10 template.hidden false/true (old show/hide)", function () { var p = d.getTemplate("TPL"); p.hidden = false; p.hidden = true; });
-r.push("Pages after tests 1-10: " + d.numPages);
+r.push("Pages after tests 1-10 (started with " + n0 + "): " + d.numPages);
 show();
-t("11 delete an original page", function () { spawn(); d.deletePages(0); return pg(); });
+t("11 delete an original page (the second one)", function () { spawn(); d.deletePages(1); d.deletePages(d.numPages - 1); return pg(); });
 r.push("Final page count: " + d.numPages);
 var s = show();
 app.alert(s, 3);
@@ -61,7 +61,7 @@ def build():
         1: "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R 9 0 R 10 0 R 13 0 R] /DR << /Font << /Helv 7 0 R >> >> "
            "/DA (/Helv 0 Tf 0 g) /NeedAppearances true >> /Names << /Templates << /Names [(TPL) 11 0 R] >> >> "
            "/OCProperties << /OCGs [6 0 R] /D << /ON [6 0 R] /Order [6 0 R] >> >> >>",
-        2: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        2: "<< /Type /Pages /Kids [3 0 R 14 0 R] /Count 2 >>",
         3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Annots [8 0 R 9 0 R 10 0 R] "
            "/Resources << /Font << /F1 5 0 R >> /Properties << /L1 6 0 R >> >> >>",
         4: ("stream", main),
@@ -76,9 +76,11 @@ def build():
         10: "<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 4097 /T (RESULT) /Rect [50 60 545 580] /F 4 /P 3 0 R "
             "/V () /DA (/Helv 9 Tf 0 g) /MK << /BC [0 0 0] /BG [0.95 0.95 0.95] >> >>",
         # the hidden template: a page that is in /Names /Templates and NOT in the /Pages tree
-        11: "<< /Type /Page /MediaBox [0 0 595 842] /Contents 12 0 R /Annots [13 0 R] "
+        11: "<< /Type /Template /MediaBox [0 0 595 842] /Contents 12 0 R /Annots [13 0 R] "
             "/Resources << /Font << /F1 5 0 R >> >> >>",
         12: ("stream", tpl),
+        14: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 15 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        15: ("stream", txt("Test page: test 11 deletes this page.", 790, 14)),
         13: "<< /Type /Annot /Subtype /Widget /FT /Tx /T (TF1) /Rect [50 700 250 720] /F 4 /P 11 0 R "
             "/DA (/Helv 10 Tf 0 g) /MK << /BC [0 0 0] >> >>",
     }

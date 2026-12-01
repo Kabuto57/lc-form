@@ -1075,8 +1075,9 @@ layout: box widths are worked out from the label and `max`.
     reported OK or BLOCKED (error name: message): 1 hide/show a field, 2 reset a field, 3 layer off/on, 4 `Template.spawn`
     (bRename true, bOverlay false, as `lcSpawnExtra`), 5 delete that copy, 6 `spawnPageFromTemplate` (item 49 fallback),
     7 delete it, 8 spawn again after a delete, 9 delete it, 10 `template.hidden` (item 33 way, expected to fail in Reader),
-    11 delete an original page (spawns first so the document never has zero pages; last, because the test page may be gone
-    after it). The first line gives `app.viewerType`, `viewerVersion`, `viewerVariation`; the last gives the final page count.
+    11 delete an original page (the second of two original pages, "Test page: test 11 deletes this page"; it spawns
+    first, and page 1 with the RESULT box stays). The template page must be `/Type /Template` (with `/Page` Acrobat finds the
+    template in `/Names` but `getTemplate` returns null). Run in Acrobat Pro 26.0032211: tests 1-11 all OK. The first line gives `app.viewerType`, `viewerVersion`, `viewerVariation`; the last gives the final page count.
     **From GitHub on a computer that cannot download:** open `tools/reader_test_build.py` on github.com, click Raw, select
     all and copy, paste into a new file `reader_test_build.py`, run `python reader_test_build.py`; it writes
     `Reader-Test.pdf` next to it (or give a path: `python reader_test_build.py C:\Temp\Reader-Test.pdf`). Open that in Reader.
