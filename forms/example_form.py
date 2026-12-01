@@ -29,6 +29,7 @@ WHAT YOU CAN CUSTOMISE (all in this file; every option is also listed in build.p
                           max=35                            at most 35 characters (also sets the box width)
                           format="amount"                   amount / number / phone / account
                           cols=12                           width out of 12 columns: 12 whole row, 6 half, 4 a third
+                          box=6                             answer box only 6 columns wide (text, long, date, select); the question keeps its width
                           height=80                         paragraph boxes (long) only: the box's height in points (50)
                                                             (no cols: the build picks from the label and max)
     LEFT OUT            width, new_page and cols are only for when you want something different: without them
