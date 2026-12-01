@@ -13,9 +13,11 @@ extra QR code page), in /Names /Templates, so the form's fields keep their names
 Clicking a form on the menu (or its bookmark) runs openForm (document script "00 menu"): if the tick box (field "ACCEPT") is off it
 asks to tick it; else it removes any form pages still there (menuCleanup), copies the form's templates in right after the menu
 with Template.spawn (bRename false; or the older spawnPageFromTemplate) and goes to the form's first page.
-The "Main menu" button on every form page (not the extra QR code pages) asks "Going back to the main menu will clear all your
-answers on this form. Continue?"; Yes clears that form (resetForm) and goes to page 0; it deletes no page. Opening page 0 (its Page Open
-action) runs menuCleanup: it deletes every page after page 0 (last first, each in try/catch) and resets the forms that had pages.
+The "Main menu" button on every form page (not the extra QR code pages) and the Main menu bookmark ask "Going back to the main menu
+will clear all your answers on this form. Continue?"; Yes clears that form (resetForm), sets a flag (lcAllowClean) and goes to page 0;
+they delete no page. Page 0's Page Open action runs menuCleanup only when that flag is set (Page Open also fires on scrolling,
+zoom, bookmarks and reopening a saved file, which must not wipe a form): it deletes every page after page 0 (last first, each in
+try/catch) and resets the forms that had pages. openForm asks first if leftover pages of another form have answers.
 A box with widgets on a template and on a spawned page may give an array for .page: lcPageOf gives the spawned page number, and every
 script reads .page through it. Generate QR Code with more than 2 codes spawns that form's "LC_qrx" right after its QR code page and
 removes it with deletePages. Needs JavaScript on for the buttons and checks.
@@ -155,11 +157,6 @@ def show(code):
     return Dictionary(S=Name.JavaScript, JS=String('openForm(this, "%s");' % code))
 
 
-def to_menu(menu_page):
-    """The action of the Main menu bookmark: an ordinary jump to page 0 (no JavaScript)."""
-    return Dictionary(S=Name.GoTo, D=Array([menu_page.obj, Name.Fit]))
-
-
 def back(code):
     """The action of a form page's Main menu button (menuBack is in the document script "00 menu")."""
     return Dictionary(S=Name.JavaScript, JS=String('menuBack(this, "%s");' % code))
@@ -189,9 +186,11 @@ def tick_box(out, page, rect):
 # CODE_0, CODE_1 ... (and CODE_qrx, the extra QR code page). openForm (a click on the menu or a bookmark) checks the terms tick
 # box (field "ACCEPT"), removes any form pages still there (menuCleanup), then copies the form's templates in right after the
 # menu with Template.spawn (bRename false: the fields keep their names, "LC.applicant_name") and goes to the first. The Main
-# menu button (menuBack) asks, clears that form's answers (resetForm) and goes to page 0; it does not delete pages. Opening
-# page 0 (its Page Open action) runs menuCleanup: it deletes every page after page 0, last first, and resets the forms whose
-# pages were there (a field's value stays when its page is deleted, because the template still has a widget).
+# menu button (menuBack, also the Main menu bookmark) asks, clears that form's answers (resetForm), sets lcAllowClean and goes to
+# page 0; it deletes no page itself. Page 0's Page Open action (menuPageOpen) runs menuCleanup only when lcAllowClean is set (Page
+# Open also fires on scrolling up, zoom, a bookmark, reopening a saved file, and must not delete a form then): it deletes every
+# page after page 0, last first, and resets the forms whose pages were there (a field's value stays when its page is deleted,
+# because the template still has a widget). openForm cleans leftover pages itself, asking first if that form has answers.
 # lcPageOf: a box with widgets on a template and on a spawned page may give an array or -1 for .page; this gives the
 # spawned page's number (-1 if none). The forms' scripts use it (see scoped). Nothing here calls app.alert except openForm / menuBack.
 MENU_JS = """var PAGES = __PAGES__;
@@ -215,29 +214,66 @@ function menuSpawn(d, name, nPage) {
   } catch (e2) { firstError = e2; }
   throw new Error("could not add the page " + name + (firstError ? " (" + firstError + ")" : ""));
 }
-function menuCleanup(d) {
-  var codes = [], c, i, calculateWas = d.calculate;
-  for (c in PAGES) {
-    try { if (lcPageOf(d.getField(c + ".__qr")) >= 1) codes.push(c); } catch (e) {}
+var lcAllowClean = false;   // only menuGoBack sets it: the page 0 Page Open action deletes the form's pages only when it is set
+var MENU_BUSY = false;      // a cleanup is running (a delete inside it can fire Page Open again)
+function menuOpenCode(d) {   // the code of the form whose pages are in the PDF now ("" if none)
+  for (var c in PAGES) {
+    try { if (lcPageOf(d.getField(c + ".__qr")) >= 1) return c; } catch (e) {}
   }
-  for (i = d.numPages - 1; i >= 1; i--) {
-    try { d.deletePages(i); } catch (e) {}
+  return "";
+}
+function menuHasAnswers(d, code) {   // has this form any answer different from its start value?
+  for (var i = 0; i < d.numFields; i++) {
+    var n = d.getNthFieldName(i);
+    if (n.indexOf(code + ".") != 0 || n.indexOf("__") >= 0) continue;
+    try {
+      var f = d.getField(n);
+      if (f && f.type != "button" && String(f.value) != String(f.defaultValue)) return true;
+    } catch (e) {}
   }
-  d.calculate = false;
-  try { if (codes.length) d.resetForm(codes); } catch (e) {}
-  d.calculate = calculateWas;
+  return false;
+}
+function menuCleanup(d) {   // never alerts; returns the number of pages left after the menu
+  if (MENU_BUSY) return d.numPages - 1;
+  MENU_BUSY = true;
+  var calculateWas = d.calculate;
+  try {
+    var codes = [], c, i;
+    for (c in PAGES) {
+      try { if (lcPageOf(d.getField(c + ".__qr")) >= 1) codes.push(c); } catch (e) {}
+    }
+    for (i = d.numPages - 1; i >= 1; i--) {
+      try { d.deletePages(i); } catch (e) {}
+    }
+    d.calculate = false;
+    try { if (codes.length) d.resetForm(codes); } catch (e) {}
+  } finally {
+    d.calculate = calculateWas;
+    MENU_BUSY = false;
+  }
   return d.numPages - 1;
+}
+function menuPageOpen(d) {   // the menu page's Page Open action: it also fires on scrolling, zoom, the bookmark, reopening
+  if (!lcAllowClean) return;
+  lcAllowClean = false;
+  menuCleanup(d);
 }
 function openForm(d, code) {
   var step = "start";
   try {
+    lcAllowClean = false;
     if (d.getField("ACCEPT").value == "Off") {
       app.alert("Please tick the box to agree to the Bank's terms and conditions.", 3);
       return;
     }
-    if (d.numPages > 1 && menuCleanup(d) > 0) {
-      app.alert("The PDF viewer could not remove the pages of the form that was open before, so no other form can be opened. Please close this PDF without saving, then open it again.", 1);
-      return;
+    if (d.numPages > 1) {
+      var was = menuOpenCode(d);
+      if (was != "" && menuHasAnswers(d, was) &&
+          app.alert("Opening another form will clear all your answers on " + TITLES[was] + ". Continue?", 2, 2) != 4) return;
+      if (menuCleanup(d) > 0) {
+        app.alert("The PDF viewer could not remove the pages of the form that was open before, so no other form can be opened. Please close this PDF without saving, then open it again.", 1);
+        return;
+      }
     }
     for (var k = 0; k < PAGES[code]; k++) {
       step = "add page " + (k + 1);
@@ -251,10 +287,19 @@ function openForm(d, code) {
               app.viewerType + " " + app.viewerVersion + ".", 1);
   }
 }
+function menuGoBack(d, code) {   // what runs after Yes: clear the form, allow the cleanup, go to page 0 (its Page Open deletes the pages)
+  try { d.resetForm([code]); } catch (e) {}
+  lcAllowClean = true;
+  try { d.pageNum = 0; } catch (e) { lcAllowClean = false; throw e; }
+}
 function menuBack(d, code) {
   if (app.alert("Going back to the main menu will clear all your answers on this form. Continue?", 2, 2) != 4) return;
-  try { d.resetForm([code]); } catch (e) {}
-  d.pageNum = 0;
+  menuGoBack(d, code);
+}
+function menuBookmark(d) {   // the Main menu bookmark: with a form open it is the Main menu button, else just page 0
+  var code = d.numPages > 1 ? menuOpenCode(d) : "";
+  if (code != "") menuBack(d, code);
+  else d.pageNum = 0;
 }
 """
 
@@ -298,6 +343,10 @@ def main():
                                                    text_op("Main menu", x + (64 - width("Main menu", 8)) / 2, H - 21.5, 8, False, (1, 1, 1))).encode("cp1252")))
                 if Name.F1 not in page.Resources.Font:
                     page.Resources.Font.F1 = out.make_indirect(Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name.Helvetica, Encoding=Name.WinAnsiEncoding))
+                for a in page.obj.Annots:   # spawn drops GoTo links (README 35b): "< Previous page" / "Next page >" become pageNum -= 1 / += 1
+                    if a.get(Name.Subtype) == Name.Link and a.get(Name.A, {}).get(Name.S) == Name.GoTo:
+                        gap = [p.objgen for p in out.pages[first:last + 1]].index(a.A.D[0].objgen) - (i - first)
+                        a.A = Dictionary(S=Name.JavaScript, JS=String("this.pageNum %s= %d;" % ("+" if gap > 0 else "-", abs(gap))))
                 link(page, [x, H - 25, x + 64, H - 12], back(code))
             title = spec.FORM["title"]
             entries.append((group, title, re.search(r"[A-Z]+-\d+", spec.FORM["formCode"]).group(0), code))
@@ -332,7 +381,7 @@ def main():
         F2=out.make_indirect(Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name("/Helvetica-Bold"), Encoding=Name.WinAnsiEncoding))))
     for rect, code in links:
         link(menu_page, rect, show(code))
-    menu_page.obj.AA = Dictionary(O=Dictionary(S=Name.JavaScript, JS=String("try { menuCleanup(this); } catch (e) {}")))   # Page Open
+    menu_page.obj.AA = Dictionary(O=Dictionary(S=Name.JavaScript, JS=String("try { menuPageOpen(this); } catch (e) {}")))   # Page Open
     accept = tick_box(out, menu_page, box_rect)
     assert y > 70, "menu text runs into the footer"
 
@@ -365,7 +414,7 @@ def main():
         names.append(action)
     out.Root.Names = Dictionary(JavaScript=Dictionary(Names=names), Templates=Dictionary(Names=templates))
     with out.open_outline() as o:
-        o.root.append(pikepdf.OutlineItem("Main menu", 0))
+        o.root.append(pikepdf.OutlineItem("Main menu", action=Dictionary(S=Name.JavaScript, JS=String("menuBookmark(this);"))))
         for group, title, form_code, code in entries:
             o.root.append(pikepdf.OutlineItem(title, action=show(code)))
     out.docinfo[Name.Title] = String("Trade Application Forms")
@@ -385,7 +434,13 @@ def main():
             assert names[f"{code}_{k}"].Type == Name.Template and Name.Parent not in names[f"{code}_{k}"], f"{code}_{k}"
         qr = next(f for f in next(f for f in check.Root.AcroForm.Fields if str(f.T) == code).Kids if str(f.T) == "__qr")
         assert qr.Kids[0].P.objgen == names[f"{code}_{before}"].objgen, f"{code}: the QR code box is not on its last template"
-    assert "/O" in check.pages[0].obj.AA and "menuCleanup" in str(check.pages[0].obj.AA.O.JS), "the menu's Page Open action is missing"
+    assert "menuPageOpen" in str(check.pages[0].obj.AA.O.JS), "the menu's Page Open action is missing"
+    for tname, tpage in names.items():   # no GoTo link may be left on a template page (spawned copies lose them): all JavaScript
+        for a in tpage.get(Name.Annots, []):
+            if a.get(Name.Subtype) == Name.Link:
+                assert a.A.S == Name.JavaScript, f"{tname}: a GoTo link is left"
+    bookmark = [str(i.action.JS) for i in check.open_outline().root if i.title == "Main menu"]
+    assert bookmark == ["menuBookmark(this);"], "the Main menu bookmark must be a script"
     for entry in entries:   # each form's extra QR code page is its template, and its QR rows sit on that very page
         code = entry[3]
         row = next(f for f in check.Root.AcroForm.Fields if str(f.T) == code).Kids
@@ -394,6 +449,10 @@ def main():
     assert Name.Pages not in check.Root.Names
     js = next(str(x.JS) for n, x in zip(*[iter(check.Root.Names.JavaScript.Names)] * 2) if str(n) == "00 menu")
     assert "__PAGES__" not in js and "__TITLES__" not in js and "function menuCleanup" in js and "function lcPageOf" in js
+    pageopen = js[js.index("function menuPageOpen"):js.index("function openForm")]
+    assert "if (!lcAllowClean) return;" in pageopen and pageopen.index("lcAllowClean = false") < pageopen.index("menuCleanup(d)"), "Page Open must check and clear the flag first"
+    assert js.count("lcAllowClean = true") == 1 and "lcAllowClean = true;\n  try { d.pageNum = 0;" in js, "only menuGoBack may set the flag, just before pageNum = 0"
+    assert "if (MENU_BUSY) return" in js, "menuCleanup has no re-entrancy guard"
     assert any(str(a.get("/T")) == "ACCEPT" for a in check.pages[0].obj.Annots), "tick box missing"
     print(f"Wrote out/Trade-Application-Forms.pdf: menu page + {len(entries)} forms "
           f"({sum(n + 1 for _, n in pages_of.values())} form pages, all hidden page templates)")

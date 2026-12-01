@@ -128,7 +128,7 @@ form files: `python build.py lc_form.py` looks there, and says so if the file is
 | `forms/eblc_form.py` | **EBLC** (Handling / Financing of Documents under Export Documentary Credit, Form EBLC-01), redrawn from the old smart form with its rules. | Anyone changing that form |
 | `forms/`: `lc_amendment_form.py`, `obc_form.py`, `import_financing_form.py`, `export_financing_form.py`, `bg_form.py`, `sblc_form.py`, `bg_amendment_form.py`, `sblc_amendment_form.py`, `bill_of_exchange_form.py`, `bill_of_exchange_eblc_form.py`, `bill_of_exchange_obc_form.py` | **The other trade forms** of the old smart form (LC amendment, export collection, import / export financing, banker's guarantee, standby LC, both amendments, the three bills of exchange), each redrawn in this project's look with the old form's questions, wording and rules. Build each like the LC form: `python build.py bg_form.py`. They use `lc_form.py`'s currency and country lists, so keep them all in `forms/`. | Anyone changing those forms |
 | (not in the repo) check scripts | `proof_multiqr.py`, `check_pipe.py` (+ `check_pipe_mock.cjs`), `check_min_height.py`, `check_joined.py` live in `~/Documents/lc-form-extras/checks/`, not needed to build; run them from an lc-form checkout (see "Testing the QR codes outside Acrobat" below). | After changing the QR code scripts, the pipe form, `min_height` or `build_all.py` |
-| `build_all.py` | **Builds the whole smart form as one PDF** (`python build_all.py` -> `out/Trade-Application-Forms.pdf`): a main menu page (Import / Export / Loans / Guarantees) with a terms tick box (wording: `TERMS_TEXT` at the top of the file); tick it and click a form and you go to that form's first page. The PDF opens with the menu page only: every form's pages are hidden page templates (`LC_0` ..., `LC_qrx`) that a click copies in after the menu (`Template.spawn`, field names stay `LC.applicant_name`); opening the menu page (its Page Open action, `menuCleanup`) deletes the form pages again and clears those forms; the Main menu button on every page of a form (not the extra QR code pages) asks, clears that form and goes to page 0; bookmarks run the same open-form function. Needs JavaScript on for the tick box check, the buttons and the checks. Each form keeps its own rules, Check form, Reset form and QR code (its fields are renamed `LC.applicant_name`, `BG.applicant_name` ...). | To build the full PDF |
+| `build_all.py` | **Builds the whole smart form as one PDF** (`python build_all.py` -> `out/Trade-Application-Forms.pdf`): a main menu page (Import / Export / Loans / Guarantees) with a terms tick box (wording: `TERMS_TEXT` at the top of the file); tick it and click a form and you go to that form's first page. The PDF opens with the menu page only: every form's pages are hidden page templates (`LC_0` ..., `LC_qrx`) that a click copies in after the menu (`Template.spawn`, field names stay `LC.applicant_name`); the Main menu button on every page of a form (not the extra QR code pages) and the Main menu bookmark ask, clear that form and go to page 0, and the menu page's Page Open action then deletes the form pages (only after that Yes: see item 52); the form bookmarks run the same open-form function. Needs JavaScript on for the tick box check, the buttons and the checks. Each form keeps its own rules, Check form, Reset form and QR code (its fields are renamed `LC.applicant_name`, `BG.applicant_name` ...). | To build the full PDF |
 | `build.py` | **Run this.** Section 1: the question helpers and every option a question can have, and `check_form`, which explains mistakes in a form file. Section 2: loads a form file, checks it, builds, checks the PDF, saves it in `out/`. | To look up an option |
 | `layout.py` | Step 1: where every section, question and box goes. Also the settings (section 1: page size, colours, text sizes, spacing, answer formats), text helpers, the rules ("mandatory now?") and Adobe's Helvetica letter widths. | To change the look of every form |
 | `pdf_writer.py` | Step 2: builds the rules table, attaches the scripts, places the buttons and QR code rows (the QR code page's two codes and the hidden extra QR code page template). Step 3: writes the PDF with pikepdf. Then the self-check. Refuses scripts with characters that would break Acrobat. | Rarely |
@@ -1087,15 +1087,36 @@ layout: box widths are worked out from the label and `max`.
     New evidence 1 Dec (free Reader 26.0.22199x, work laptop): a per-form LC PDF spawned extra QR pages from its hidden
     template (5 -> 7 pages) and Reset form deleted them again, so spawn and `deletePages` of spawned pages work there. `build_all.py`
     now has 1 page in the page tree (the menu); every form page is a `/Type /Template` named `LC_0`, `LC_1` ... (plus `LC_qrx`).
-    `openForm` (menu link or bookmark, terms box ticked) first calls `menuCleanup` if pages still follow the menu (alert and stop
-    if they cannot be removed), then spawns the templates in order after page 0 (`bRename: false`; `spawnPageFromTemplate`
-    fallback) and goes to page 1. Main menu button (`menuBack`): `app.alert(..., 2, 2) == 4` -> `resetForm(["LC"])`, `pageNum = 0`;
-    it deletes no page. The menu page's Page Open action runs `menuCleanup` (never an alert): deletes every later page, last
-    first, each in try/catch, then resets the forms that had pages (values of template fields otherwise persist). `lcPageOf`
+    `openForm` (menu link or bookmark, terms box ticked): if pages still follow the menu it finds the open form; if that form
+    has any answer it asks "Opening another form will clear all your answers on <form>. Continue?" (No stops); then
+    `menuCleanup` (an alert and stop if pages cannot be removed), then it spawns the templates in order after page 0
+    (`bRename: false`; `spawnPageFromTemplate` fallback) and goes to page 1. Main menu button and Main menu bookmark
+    (`menuBack` / `menuBookmark`; with no form open the bookmark just goes to page 0): `app.alert(..., 2, 2) == 4` ->
+    `menuGoBack`: `resetForm(["LC"])`, sets the flag `lcAllowClean`, `pageNum = 0`; it deletes no page itself.
+    **The menu page's Page Open action (`menuPageOpen`) deletes only while `lcAllowClean` is set** and clears it first, because
+    Page Open also fires on scrolling up to page 0, zoom, the bookmark and reopening a saved file, and must not wipe a form
+    then; `menuCleanup` (never an alert) deletes every later page, last first, each in try/catch, resets the forms that had
+    pages, and returns at once if a cleanup is already running (`MENU_BUSY`: a delete can fire Page Open again). `lcPageOf`
     (in "00 menu") gives a box's spawned page number (`.page` is an array such as `[-1, 5]` for a template + spawned box);
     `scoped()` rewrites every `qrBox.page` / `field.page` / `getField("__qr").page` to use it, the calc guard now also needs the
-    form to be open, Print Form's range and the extra QR page position use it. Per-form PDFs are unchanged. Checked in Acrobat
-    Pro 26.0032211 (console, no clicks): open 1 page; LC 1+5; 12000-char text -> 6 codes, 8 pages, extras at pages 6 and 7;
-    short text -> 6 pages; menuCleanup -> 1 page and the value cleared; BG -> 4 pages; all 13 forms open and clean up to 1 page; going
-    to page 0 fires the Page Open action (pages deleted a moment after `pageNum = 0`). NOT checked: Reader, mouse clicks,
-    `menuBack` and its alert.
+    form to be open (`q >= 1`), Print Form's range and the extra QR page position use it. The Previous / Next page links
+    on form pages are JavaScript (`this.pageNum -= 1` / `+= 1`) in this build only, because spawned copies lose GoTo links
+    (item 35b). Per-form PDFs are unchanged. **Widget click actions may be lost on spawned pages** (item 34): tick boxes,
+    radio buttons and lists may lose their Mouse Up `lcRules` call; the hidden `__checks` calculation, which spawn keeps and
+    which the `q >= 1` guard does not stop while the form is open, runs the rules after a change instead.
+    Checked in Acrobat Pro 26.0032211 (console, no clicks; a copy of the PDF; alerts never called, the function that runs
+    after Yes was called instead): open 1 page; LC 1+5; 12000-char text -> 6 codes, 8 pages, extras at pages 6 and 7; short text
+    -> 6 pages; BG -> 1+3; all 13 forms open and clean up to 1 page; (a) `pageNum = 0` without the flag leaves 6 pages and the
+    answer; (b) `menuGoBack` (flag) then page 0 -> pages 1, answer cleared, flag consumed; (c) the bookmark path with BG open
+    -> BG cleared and removed, with no form open -> page 0 only; (d) on a spawned LC page, setting radio `drafts_at` = Term and
+    running the calculation turned `term_days` red (required) while the rules had not run before; (e) a copy saved with LC open
+    (answer typed) and reopened keeps 6 pages and the answer, Page Open on reopen deleted nothing. One flaky observation: once,
+    `menuGoBack` followed by `pageNum = 0` did not fire Page Open within 10 s (the flag stayed set and nothing was deleted); the
+    repeat worked. If Page Open does not fire, the pages stay until `openForm` removes them (it asks only if answers exist).
+    **Known risks / NOT checked:** the free Reader (spawn with `bRename false`, `deletePages` from Page Open); real mouse
+    clicks; the alerts (`menuBack`, `openForm`'s two); `lcAllowClean` stays set if Page Open never fires, and then the next
+    Page Open on page 0 deletes without asking; the extra QR pages still use `bRename: true` (needed: with false two extras
+    would share field names and show the same codes), the one place spawned names differ from the form's names, and not
+    tested in the Reader; Check form / Generate QR Code / Print Form through the real buttons (only `lcDrawQr_LC` and the
+    page-number helpers were called); Print Form's range was only read from the script text; saving with an extra QR page
+    present.
