@@ -61,6 +61,9 @@ import sys
 #     beside=69.3                         label beside a box this wide, even when the label is long
 #     cols=12                             how much of the row it takes, out of 12: cols=12 whole row, cols=6 half,
 #                                         cols=4 a third. Leave it out to let the build choose (usually best)
+#     box=6                               the answer box is only this many columns wide (out of the 12-column grid; never wider
+#                                         than the question's own width, cols). Text, long, date and select questions.
+#                                         Leave it out and the box fills the question's width. beside=... overrides it
 #     words=["amount", "currency"]        filled in by the form: the amount in words ("USD One Hundred only"), read-only
 #     height=80                           paragraph boxes (long) only: the whole box this many points tall (default 50)
 #     half=True / half=False              kept in the PDF's copy of the form, but has no effect on the layout:
@@ -200,7 +203,7 @@ def check_pipe(form, questions, stop):
 
 # ---- check_form: explains mistakes in a form file before anything is built -------------------------------------
 KINDS = ("text", "long", "date", "radio", "checks", "check", "select")
-QUESTION_OPTIONS = {"id", "label", "kind", "options", "required", "requiredIf", "activeIf", "max", "format", "half", "beside", "cols", "words", "height"}
+QUESTION_OPTIONS = {"id", "label", "kind", "options", "required", "requiredIf", "activeIf", "max", "format", "half", "beside", "cols", "box", "words", "height"}
 SECTION_OPTIONS = {"title", "fields", "note", "bankOnly", "signoff", "width", "new_page", "buttons", "min_height"}
 BUTTON_NAMES = ("check-form", "reset-form", "generate-qr", "print-form")
 
@@ -256,6 +259,8 @@ def check_form(form, defaults, formats):
                 stop(f"{name}: height is for paragraph boxes (long) only, in points from 20 to 600, like height=80.")
             if q.get("cols") is not None and q["cols"] not in range(1, 13):
                 stop(f"{name}: cols must be a whole number from 1 to 12, like cols=12 (whole row) or cols=6 (half).")
+            if q.get("box") is not None and (isinstance(q["box"], bool) or q["box"] not in range(1, 13) or q["kind"] not in ("text", "long", "date", "select")):
+                stop(f"{name}: box is for text, paragraph, date and list questions, a whole number of columns from 1 to 12, like box=6 (the answer box is that many columns wide; at most the question's own width).")
             questions[q["id"]] = (q, name)
             ids.append(q["id"])
     for q, name in questions.values():

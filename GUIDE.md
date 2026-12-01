@@ -93,6 +93,7 @@ text("applicant_name", "Applicant name", required=True, max=35),
 | Make a section taller (blank space at the bottom) | Add `min_height=200` to its `section(...)` (points). The box is at least that tall; if the questions need more room, they win. Leave it out to fit the questions. A section with no `width` that reaches 300 points goes full width instead of sitting beside another |
 | Start a section on a new page | Add `new_page=True` to its `section(...)` |
 | Make a question take the whole row | Add `cols=12` (the row has 12 columns: `cols=6` = half, `cols=4` = a third). Without `cols` the build picks a width from the label and `max` |
+| Make an answer box shorter than its question | Add `box=6` to its `text` / `long` / `date` / `select` line (columns out of 12, at most the question's own `cols`). The question keeps its width; only the box is shorter. Leave it out and the box fills the width |
 | Make a paragraph box taller or shorter | Add `height=80` to its `long(...)` line (points; the default is 50) |
 | Add buttons to a section | Add `buttons=["check-form", "print-form"]` to its `section(...)`. Choose from `"check-form"`, `"reset-form"`, `"generate-qr"`, `"print-form"`: they do what the form's own buttons of those names do, and show on screen only |
 | Change the choices of a question | Edit the list: `["Sight", "Term"]` |

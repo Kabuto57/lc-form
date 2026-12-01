@@ -145,6 +145,7 @@ form files: `python build.py lc_form.py` looks there, and says so if the file is
 | A question's wording, options, mandatory rule, max length or format | `forms/lc_form.py` |
 | How wide a section is, or start it on a new page | `width="full"` / `width="half"` / `new_page=True` on its `section(...)` in the form file |
 | How wide one question is (e.g. a whole row) | add `cols=12` (or `cols=6` for half) to its line in the form file |
+| How wide the answer box is inside its question (a shorter box than the space) | add `box=6` (columns out of 12; never wider than the question itself) to a `text` / `long` / `date` / `select` line. Leave it out and the box fills the question's width |
 | How tall a paragraph box is | add `height=80` (points, default 50) to its `long(...)` line |
 | How tall a section is at least (blank space at the bottom of its box) | `min_height=200` (points) on its `section(...)`; leave it out to fit the questions. An auto-width section 300 points tall or more goes full width instead of pairing |
 | Buttons inside a section (Check form, Reset form, Generate QR Code, Print Form) | `buttons=["check-form", "print-form"]` on its `section(...)`; what they do is `BUTTON_JS` in `acrobat_js.py` |
@@ -1174,3 +1175,13 @@ layout: box widths are worked out from the label and `max`.
     optional `-` and two capital letters (`v([\d.]+(?:-[A-Z]{2})?)`). Forms without a country read exactly as before (`1.0`), so every
     base build is unchanged (the 14 forms and the main menu were rebuilt before and after and compared). Studio's copy of the same
     rule is in `src/smartform/rules.ts`.
+55. **`box=N` sets the answer box's own width (1 Dec, for PDF Template Studio's field-length handle).** Until now a question's
+    box filled the whole space the question had (`cols`), or a fixed width in points with `beside`. A business user wants
+    "this question is 6 columns wide, but its box is only 3". `box=3` on a `text`, `long`, `date` or `select` question
+    draws the box that many columns of the same 12-column grid wide, counted from its left edge, at most the question's
+    own width (so `box` at or above the question's columns changes nothing); it works both with the label beside the box and
+    above it. `beside` still wins when both are set. `layout.py`: `cells()` now also returns each cell's column count and
+    `place_question(..., n)` uses it (`box_span`); `build.py` lists `box` in QUESTION_OPTIONS and `check_form` refuses
+    anything but a whole number 1 to 12 on those four kinds. No form uses it yet, so every form builds as before (the 14 forms were
+    built with `PYTHONHASHSEED=0` before and after and every PDF compared with `cmp`: identical). Studio's copy is
+    `src/canvas/layout.ts` (`boxSpan`); its parity fixture has a `box-width` form that both engines lay out.

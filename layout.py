@@ -324,9 +324,10 @@ class Layout:
         return widget
 
     # =========================================================================================== one question
-    def place_question(self, q, x, w, draw, labels_beside=False):
+    def place_question(self, q, x, w, draw, labels_beside=False, n=None):
         """Places one question at (x, self.top) in width w. With draw=False it only measures.
-        Returns the height it takes. labels_beside: the row has room for labels beside their boxes."""
+        Returns the height it takes. labels_beside: the row has room for labels beside their boxes.
+        n: how many grid columns the cell is (for `box`, the answer box's own width in columns)."""
         answer = self.answers.get(q["id"])
         required = is_required(q, self.answers)
         always_required = required and bool(q.get("required"))
@@ -336,6 +337,7 @@ class Layout:
         if active_rules(q):
             look = {**look, "bg": None}   # switchable questions are see-through, so a grey "not yet" shade shows
         top, number = self.top, self.numbers.get(q["id"], "")
+        box_w = self.box_span(q, w, n)   # the answer box is never wider than this (`box=N` columns); the whole cell by default
         number_w = width(number, LABEL, True) + 4 if number else 0
 
         # A single tick box: the box, then its number and wording beside it (wrapping onto more lines).
@@ -380,7 +382,7 @@ class Layout:
                 if required:
                     self.text("*", x + number_w + width(f"{label}:", LABEL) + 2, label_y, 8.5, True, RED)
                 box_x = x + label_w + (BESIDE_GAP if beside else 0)
-                self.place_box(q, box_x, top - 1 - BOX, beside or w - label_w, BOX, answer, look, always_required)
+                self.place_box(q, box_x, top - 1 - BOX, beside or min(w - label_w, box_w), BOX, answer, look, always_required)
             return BOX if beside else BOX + 2
 
         # Everything else: the label on top, the box(es) below.
@@ -394,7 +396,7 @@ class Layout:
 
         if q["kind"] == "select":   # a drop-down list
             if draw:
-                self.place_box(q, x, y - BOX, w, BOX, answer, look, always_required)
+                self.place_box(q, x, y - BOX, box_w, BOX, answer, look, always_required)
             return 10 + BOX
 
         if has_options(q["kind"]):  # options under the label, wrapping onto more lines when needed
@@ -417,7 +419,7 @@ class Layout:
         if draw:
             if q["kind"] == "long":
                 self.paragraph_page[q["id"]] = self.page.number
-            self.place_box(q, x, y - h, w, h, answer, look, always_required)
+            self.place_box(q, x, y - h, box_w, h, answer, look, always_required)
         return 10 + h
 
     def place_options(self, q, options, answer, look, always_required, where, cx, right=None):
@@ -521,6 +523,15 @@ class Layout:
         return 100 if m <= 20 else 165 if m <= 35 else 330 if (max_chars or 0) <= 70 else float("inf")
 
     # =========================================================================================== the grid
+    def box_span(self, q, w, n):
+        """The widest the answer box may be in a cell w points wide that is n grid columns: `box=N` (columns of that
+        same grid) for a one-box question (text, long, date, select), else the whole cell."""
+        b = q.get("box")
+        if not b or not n or b >= n or q["kind"] not in ("text", "long", "date", "select"):
+            return w
+        column_w = (w - (n - 1) * COLUMN_GAP) / n
+        return b * column_w + (b - 1) * COLUMN_GAP
+
     def columns_needed(self, q, label_above=False):
         """How many of the 12 grid columns a question needs (cols=N in the form file decides it instead)."""
         if q.get("cols"):
@@ -577,7 +588,7 @@ class Layout:
         return rows
 
     def cells(self, row, area):
-        """Positions a row's questions: [(question, x, width), ...]. Columns left over at the end of the row go to
+        """Positions a row's questions: [(question, x, width, columns), ...]. Columns left over at the end of the row go to
         its text boxes and lists (not to numbers or dates, which keep their short width)."""
         if self.is_follow_up(row[0]):
             area = {**area, "x": area["x"] + INDENT, "w": area["w"] - INDENT}
@@ -595,17 +606,17 @@ class Layout:
         out = []
         for i, q in enumerate(row):
             w = span_width(n[i])
-            out.append((q, x, w))
+            out.append((q, x, w, n[i]))
             x += w + COLUMN_GAP
         return out
 
     def labels_beside(self, row, area):
         """A row's labels go beside their boxes only when every question on it can be set that way."""
-        return all(q["kind"] in ("radio", "checks") or self.can_label_beside(q, w) for q, _, w in self.cells(row, area))
+        return all(q["kind"] in ("radio", "checks") or self.can_label_beside(q, w) for q, _, w, _ in self.cells(row, area))
 
     def row_height(self, row, area):
         beside = self.labels_beside(row, area)
-        return max(self.place_question(q, x, w, False, beside) for q, x, w in self.cells(row, area))
+        return max(self.place_question(q, x, w, False, beside, n) for q, x, w, n in self.cells(row, area))
 
     def note_lines(self, section, area):
         return wrap(section["note"], 7.5, self.inside(area)[1]) if section.get("note") else []
@@ -661,8 +672,8 @@ class Layout:
             if i > 0:
                 self.line(inner_x, self.top + 3, inner_x + inner_w, self.top + 3, 0.4, RULE)   # thin line between rows
             beside = self.labels_beside(row, area)
-            for q, x, w in self.cells(row, area):
-                self.place_question(q, x, w, True, beside)
+            for q, x, w, n in self.cells(row, area):
+                self.place_question(q, x, w, True, beside, n)
             self.top -= h + 4
 
         if section.get("buttons"):   # its buttons, in a row at the right (on screen only; step 2 adds what they do)
