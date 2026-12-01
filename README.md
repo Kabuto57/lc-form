@@ -594,6 +594,24 @@ only up to the last QR page in use).
 
 The bank scans the printed codes with a QR reader and gets the JSON.
 
+**Missing keys mean blank (the agreement with the Bank's intake).** The QR code carries only the questions that were
+answered: listing all 112 LC keys with blank values would take 2,473 bytes before any answer, more than one code holds
+(2,300), so every form would need two codes. The intake step that reads the QR code fills in every key the code left
+out before passing the data on, so the Bank's systems always get the full set of keys (the same shape as the OCR
+pipeline's output). The fill depends on the kind of question, taken from the form file of the `"form"` and `"version"`
+in the QR text (so a question added in a later version is not filled in for older forms):
+
+| Question kind (form file) | Missing key means | Fill with |
+|---|---|---|
+| `text`, `long`, `date`, `radio`, `select` | not answered | `""` |
+| `check` (tick box) | not ticked | `false` |
+| `checks` (tick any) | nothing ticked | `[]` |
+
+No new check on the form is needed: Generate QR Code is already refused while anything is missing or wrong. The intake
+should still check what it receives, *after* filling in: a mandatory question that is now `""` means the text was
+edited or cut short, and must be refused, not accepted as blank. A tick box present in the code is always `true`, and a
+tick-any list holds only that question's options.
+
 ### Testing the QR codes outside Acrobat
 
 The check scripts are no longer in this repo: they are in `~/Documents/lc-form-extras/checks/` (see change-log item 48). Run them from an lc-form checkout, e.g. `cd ~/Documents/lc-form && python ~/Documents/lc-form-extras/checks/proof_multiqr.py`.
@@ -1067,7 +1085,12 @@ layout: box widths are worked out from the label and `max`.
     `lcNoTemplateSpawn = true` in the console (skips (1)). `proof_multiqr.py` has three new stand-ins (D: `getTemplate` gives
     null; E: no `getTemplate`; N: neither call) and runs them, also for every form of the joined PDF.
 
-51. **Reader test PDF that needs no download.** (Item 50 lives in another working copy.) The DBS work laptop cannot download
+50. **Missing keys mean blank (written down).** Agreed 30 Nov with the user: the QR code keeps carrying only answered
+    questions (all 112 LC keys with blank values alone are 2,473 bytes, more than one code's 2,300), and the Bank's intake
+    fills in the missing keys by question kind (`""`, `false` for a tick box, `[]` for tick any), then checks mandatory
+    questions. Documentation only, no code change: see "Missing keys mean blank" under "How the QR code is made".
+
+51. **Reader test PDF that needs no download.** The DBS work laptop cannot download
     files and has no pikepdf, so `tools/reader_test_build.py` builds the Reader test PDF with the Python standard library
     only (3.9+; plain text PDF, exact xref). One page: a "Run all tests" button (nothing runs at open), a field T1, a layer, a
     large read-only multi-line box RESULT (select and copy the text; the same text is also shown with `app.alert`), and a
@@ -1084,6 +1107,7 @@ layout: box widths are worked out from the label and `max`.
     This replaces the pikepdf-based `reader_test.py` in `lc-form-extras/tools` for that machine.
 
 52. **One-PDF menu: only the menu page at open, forms spawned on click (hypothesis: the 27 Nov refusal was deleting the running button's own page).**
+    **Works in the free Reader (reported 1 Dec on the work laptop):** 7 QR codes generated, Reset form, and going to other forms.
     New evidence 1 Dec (free Reader 26.0.22199x, work laptop): a per-form LC PDF spawned extra QR pages from its hidden
     template (5 -> 7 pages) and Reset form deleted them again, so spawn and `deletePages` of spawned pages work there. `build_all.py`
     now has 1 page in the page tree (the menu); every form page is a `/Type /Template` named `LC_0`, `LC_1` ... (plus `LC_qrx`).
